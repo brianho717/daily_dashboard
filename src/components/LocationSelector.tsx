@@ -1,4 +1,4 @@
-import { MapPin } from 'lucide-react'
+import { ChevronDown, MapPin } from 'lucide-react'
 import type { LocationConfig } from '../types/dashboard'
 
 interface LocationSelectorProps {
@@ -13,39 +13,35 @@ export function LocationSelector({
   onSelectLocation,
 }: LocationSelectorProps) {
   return (
-    <div className="mt-3">
-      <div
-        role="radiogroup"
-        aria-label="選擇目的地或出發地點"
-        className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
-      >
-        {locations.map((loc) => {
-          const isActive = loc.id === activeLocationId
-          return (
-            <button
+    <div className="mt-2.5">
+      <label htmlFor="location-dropdown" className="sr-only">
+        選擇路線起點與目的地
+      </label>
+      <div className="surface-card relative flex items-center rounded-2xl transition-colors focus-within:ring-2 focus-within:ring-sky-500/40">
+        <MapPin
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400"
+        />
+        <select
+          id="location-dropdown"
+          value={activeLocationId}
+          onChange={(e) => onSelectLocation(e.target.value)}
+          className="min-h-[48px] w-full cursor-pointer appearance-none rounded-2xl bg-transparent py-2.5 pr-10 pl-10 text-[15px] font-semibold text-slate-900 outline-none dark:text-slate-100"
+        >
+          {locations.map((loc) => (
+            <option
               key={loc.id}
-              id={`location-${loc.id}`}
-              type="button"
-              role="radio"
-              aria-checked={isActive}
-              onClick={() => onSelectLocation(loc.id)}
-              className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold transition-all active:scale-[0.97] ${
-                isActive
-                  ? 'bg-sky-600 text-white shadow-sm shadow-sky-600/20 dark:bg-sky-500 dark:text-slate-950'
-                  : 'surface-card text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/80'
-              }`}
+              value={loc.id}
+              className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
             >
-              <MapPin
-                className={`h-3.5 w-3.5 shrink-0 ${
-                  isActive
-                    ? 'text-sky-100 dark:text-slate-950'
-                    : 'text-slate-400 dark:text-slate-500'
-                }`}
-              />
-              <span className="whitespace-nowrap">{loc.name}</span>
-            </button>
-          )
-        })}
+              {loc.name}（{loc.routes.length} 條路線）
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3.5 h-4.5 w-4.5 shrink-0 text-slate-400 dark:text-slate-500"
+        />
       </div>
     </div>
   )

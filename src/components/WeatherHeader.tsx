@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   AlertTriangle,
   CalendarDays,
@@ -20,7 +20,7 @@ import {
 import { getHkoIconDescription } from '../services/weatherApi'
 import type { UserLocationInfo, WeatherData } from '../types/dashboard'
 import { getHongKongHolidayInfo, getLunarAndSolarTermInfo } from '../utils/calendar'
-import { formatHongKongDate } from '../utils/time'
+import { formatHongKongDate, formatTimeWithSeconds, getHongKongDateParts } from '../utils/time'
 
 interface WeatherHeaderProps {
   weather: WeatherData | null
@@ -39,7 +39,7 @@ function WeatherGlyph({
   iconCode: number | null
   size?: 'sm' | 'lg'
 }) {
-  const cls = size === 'sm' ? 'h-4.5 w-4.5 shrink-0' : 'h-7 w-7 shrink-0'
+  const cls = size === 'sm' ? 'h-4.5 w-4.5 shrink-0' : 'h-8 w-8 shrink-0 drop-shadow-xs'
   if (iconCode === null) {
     return <Thermometer className={`${cls} text-slate-400`} />
   }
@@ -70,6 +70,43 @@ function WeatherGlyph({
   return <Cloud className={`${cls} text-slate-500 dark:text-slate-300`} />
 }
 
+function getAtmosphereClasses(iconCode: number | null, hour: number): {
+  cardBg: string
+  glowBg: string
+} {
+  const isNight =
+    hour >= 19 || hour < 6 || (iconCode !== null && [70, 71, 72, 73, 74, 75, 77].includes(iconCode))
+  const isRain = iconCode !== null && [53, 54, 62, 63, 64, 65].includes(iconCode)
+  const isSunny = iconCode !== null && [50, 51, 52, 90, 91].includes(iconCode)
+
+  if (isRain) {
+    return {
+      cardBg:
+        'bg-gradient-to-br from-[#f5f9fe] via-[#eef4fb] to-[#e6effa] dark:from-[#121c2c] dark:via-[#121a27] dark:to-[#0f1623]',
+      glowBg: 'bg-sky-400/20 dark:bg-sky-400/12',
+    }
+  }
+  if (isNight) {
+    return {
+      cardBg:
+        'bg-gradient-to-br from-[#f8fafe] via-[#f2f6fc] to-[#ebf1f9] dark:from-[#10192b] dark:via-[#121928] dark:to-[#0e1522]',
+      glowBg: 'bg-sky-300/20 dark:bg-cyan-400/10',
+    }
+  }
+  if (isSunny) {
+    return {
+      cardBg:
+        'bg-gradient-to-br from-[#fffdf7] via-[#f8fbff] to-[#eef6ff] dark:from-[#171f2e] dark:via-[#141b29] dark:to-[#111827]',
+      glowBg: 'bg-amber-300/25 dark:bg-amber-400/10',
+    }
+  }
+  return {
+    cardBg:
+      'bg-gradient-to-br from-[#ffffff] via-[#f7f9fc] to-[#eff4fa] dark:from-[#151d2b] dark:via-[#131a26] dark:to-[#111722]',
+    glowBg: 'bg-sky-300/18 dark:bg-sky-400/10',
+  }
+}
+
 export function WeatherHeader({
   weather,
   weatherLoading,
@@ -79,14 +116,25 @@ export function WeatherHeader({
   onToggleTheme,
   onOpenSettings,
 }: WeatherHeaderProps) {
-  const [now] = useState(() => new Date())
+  const [now, setNow] = useState(() => new Date())
   const [forecastExpanded, setForecastExpanded] = useState(false)
   const [holidayExpanded, setHolidayExpanded] = useState(false)
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(new Date())
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const { hour } = getHongKongDateParts(now)
   const { dateText, weekdayText } = formatHongKongDate(now)
+  const liveClockText = formatTimeWithSeconds(now)
+  const [clockHm, clockSec] = [liveClockText.slice(0, 5), liveClockText.slice(5)]
   const lunarInfo = getLunarAndSolarTermInfo(now)
   const holidayInfo = getHongKongHolidayInfo(now, 3)
   const conditionText = weather ? getHkoIconDescription(weather.iconCode) : null
+  const atmosphere = getAtmosphereClasses(weather?.iconCode ?? null, hour)
 
   const solarTermBadge = lunarInfo.todayTerm
     ? `今日節氣：${lunarInfo.todayTerm}`
@@ -178,72 +226,102 @@ export function WeatherHeader({
         </div>
       </div>
 
-      {/* Main Today Overview Card */}
-      <div className="surface-card rounded-2xl px-4 py-3.5">
-        <div className="flex items-start justify-between gap-3">
-          {/* Date, Weekday & Chinese Lunar / Solar Term */}
+      {/* Main Today Overview Card with Subtle Dynamic Weather Atmosphere */}
+      <div
+        className={`relative overflow-hidden rounded-2xl border border-slate-200/80 px-4 py-4 shadow-sm ring-1 ring-inset ring-white/70 transition-colors dark:border-white/[0.08] dark:shadow-lg dark:shadow-black/25 dark:ring-white/[0.05] ${atmosphere.cardBg}`}
+      >
+        {/* Subtle Ambient Glow */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full blur-2xl ${atmosphere.glowBg}`}
+        />
+
+        {/* Hero Row: Live 24h Clock (left) & Live Weather (right) */}
+        <div className="relative flex items-start justify-between gap-3">
+          {/* Left: Big Clock + Date & Weekday */}
           <div className="min-w-0">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <h2 className="text-[20px] font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            <div
+              id="live-clock"
+              aria-label={`香港時間 ${liveClockText}`}
+              className="font-tabular flex items-baseline leading-none tracking-tight"
+            >
+              <span className="text-[36px] font-extrabold text-slate-900 dark:text-white">
+                {clockHm}
+              </span>
+              <span className="ml-0.5 text-[18px] font-semibold text-slate-400 dark:text-slate-400">
+                {clockSec}
+              </span>
+            </div>
+
+            <div className="mt-2 flex flex-wrap items-baseline gap-1.5">
+              <h2 className="text-[14px] font-bold tracking-tight text-slate-800 dark:text-slate-100">
                 {dateText}
               </h2>
-              <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 {weekdayText}
               </span>
             </div>
+          </div>
 
-            {/* Lunar Date & 24 Solar Term (中文正楷) */}
-            <div className="font-kai mt-0.5 flex flex-wrap items-center gap-1.5 text-[13px] text-slate-600 dark:text-slate-300">
-              {lunarInfo.lunarDateText && <span>{lunarInfo.lunarDateText}</span>}
-              <span
-                className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${
-                  lunarInfo.todayTerm
-                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
-                    : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
-                }`}
-              >
-                {solarTermBadge}
-              </span>
+          {/* Right: Big Temperature + Weather Icon + Station & Condition */}
+          <div className="flex shrink-0 flex-col items-end">
+            <div className="flex items-center gap-2">
+              {weatherLoading && !weather ? (
+                <div className="h-9 w-20 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-700" />
+              ) : (
+                <>
+                  <WeatherGlyph iconCode={weather?.iconCode ?? null} />
+                  <span className="font-tabular text-[36px] leading-none font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    {weather?.temperature !== null && weather?.temperature !== undefined
+                      ? `${weather.temperature}°`
+                      : '--°'}
+                  </span>
+                </>
+              )}
             </div>
 
-            {/* Weather Station & Min/Max */}
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
               {weather ? (
                 <>
-                  <span className="inline-flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300">
+                  <span className="inline-flex items-center gap-0.5 font-semibold">
                     <MapPin className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
                     {weather.station}
                   </span>
-                  {conditionText && <span>{conditionText}</span>}
-                  {weather.minTemp !== null && weather.maxTemp !== null && (
-                    <span className="font-tabular">
-                      {weather.minTemp}° / {weather.maxTemp}°
+                  {conditionText && (
+                    <span className="text-slate-500 dark:text-slate-400">
+                      · {conditionText}
                     </span>
                   )}
                 </>
               ) : weatherLoading ? (
-                <span className="inline-block h-3.5 w-32 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
+                <span className="inline-block h-3.5 w-20 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
               ) : (
-                <span>暫無法取得天文台資料</span>
+                <span className="text-slate-400">天文台離線</span>
               )}
             </div>
           </div>
+        </div>
 
-          {/* Temperature */}
-          <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
-            {weatherLoading && !weather ? (
-              <div className="h-9 w-16 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-700" />
-            ) : (
-              <>
-                <WeatherGlyph iconCode={weather?.iconCode ?? null} />
-                <span className="font-tabular text-[32px] leading-none font-extrabold tracking-tight text-slate-900 dark:text-white">
-                  {weather?.temperature !== null && weather?.temperature !== undefined
-                    ? `${weather.temperature}°`
-                    : '--°'}
-                </span>
-              </>
-            )}
+        {/* Bottom Tag Row: Lunar + Solar Term (left) & Min/Max Temp Pill (right) */}
+        <div className="relative mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/60 pt-2.5 dark:border-white/[0.07]">
+          <div className="font-kai flex flex-wrap items-center gap-1.5 text-[13px] text-slate-700 dark:text-slate-200">
+            {lunarInfo.lunarDateText && <span>{lunarInfo.lunarDateText}</span>}
+            <span
+              className={`rounded-lg px-2 py-0.5 text-xs font-semibold ${
+                lunarInfo.todayTerm
+                  ? 'bg-amber-100/90 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                  : 'bg-white/75 text-slate-700 ring-1 ring-slate-200/70 dark:bg-white/[0.06] dark:text-slate-200 dark:ring-white/[0.08]'
+              }`}
+            >
+              {solarTermBadge}
+            </span>
           </div>
+
+          {weather && weather.minTemp !== null && weather.maxTemp !== null && (
+            <span className="font-tabular shrink-0 rounded-lg bg-white/75 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200/70 dark:bg-white/[0.06] dark:text-slate-300 dark:ring-white/[0.08]">
+              {weather.minTemp}° / {weather.maxTemp}°
+            </span>
+          )}
         </div>
 
         {/* Active HKO Weather Warnings */}

@@ -70,7 +70,7 @@ export function BusRouteCard({ result, loading, index }: BusRouteCardProps) {
             </span>
           </div>
 
-          {/* Stop Name & Direction */}
+          {/* Stop Name, Fare & Direction */}
           <div className="min-w-0 pt-0.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <h2 className="truncate text-[15px] font-bold text-slate-900 dark:text-slate-100">
@@ -79,6 +79,11 @@ export function BusRouteCard({ result, loading, index }: BusRouteCardProps) {
               {config.stopCode && (
                 <span className="font-tabular rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                   {config.stopCode}
+                </span>
+              )}
+              {config.fare && (
+                <span className="font-tabular rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  {config.fare}
                 </span>
               )}
             </div>

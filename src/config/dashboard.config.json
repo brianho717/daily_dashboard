@@ -1,6 +1,6 @@
 {
   "appTitle": "日常通勤",
-  "refreshIntervalSeconds": 30,
+  "refreshIntervalSeconds": 20,
   "weather": {
     "station": "沙田",
     "fallbackStation": "香港天文台"
@@ -24,7 +24,8 @@
               "stopCode": "ST508",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 荔枝角站（葵興站）"
+              "destinationLabel": "往 荔枝角站（葵興站）",
+              "fare": "$11.3"
             },
             {
               "id": "work-lck-286c",
@@ -35,7 +36,8 @@
               "stopCode": "ST508",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 深水埗站（長沙灣海達邨）"
+              "destinationLabel": "往 深水埗站（長沙灣海達邨）",
+              "fare": "$11.3"
             }
           ]
         },
@@ -50,7 +52,8 @@
               "stopId": "003731",
               "stopName": "沙田第一城（大涌橋路）",
               "direction": "O",
-              "destinationLabel": "往 廣福道（香園圍口岸）"
+              "destinationLabel": "往 廣福道（香園圍口岸）",
+              "fare": "$18.1"
             }
           ]
         },
@@ -65,7 +68,8 @@
               "stopId": "001943",
               "stopName": "沙田第一城",
               "direction": "O",
-              "destinationLabel": "往 觀塘方向（藍田站）"
+              "destinationLabel": "往 觀塘方向（藍田站）",
+              "fare": "$11.0"
             }
           ]
         },
@@ -82,7 +86,8 @@
               "stopCode": "ST530",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 大老山隧道（觀塘）"
+              "destinationLabel": "往 大老山隧道（觀塘）",
+              "fare": "$8.6"
             },
             {
               "id": "work-ycwh-89x",
@@ -93,7 +98,8 @@
               "direction": "O",
               "serviceType": 1,
               "destinationLabel": "往 大老山隧道（觀塘）",
-              "note": "89X 不經 ST530，顯示大老山隧道前最近車站"
+              "note": "89X 不經 ST530，顯示大老山隧道前最近車站",
+              "fare": "$8.6"
             },
             {
               "id": "work-ycwh-85x",
@@ -104,7 +110,8 @@
               "stopCode": "ST530",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 大老山隧道（紅磡）"
+              "destinationLabel": "往 大老山隧道（紅磡）",
+              "fare": "$8.6"
             }
           ]
         },
@@ -120,7 +127,8 @@
               "stopName": "大老山隧道轉車站",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 中秀茂坪"
+              "destinationLabel": "往 中秀茂坪",
+              "fare": "$8.6"
             }
           ]
         },
@@ -137,7 +145,8 @@
               "stopCode": "ST508",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 荔枝角站（葵興站）"
+              "destinationLabel": "往 荔枝角站（葵興站）",
+              "fare": "$11.3"
             },
             {
               "id": "work-taio-286c",
@@ -148,7 +157,8 @@
               "stopCode": "ST508",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 深水埗站（長沙灣海達邨）"
+              "destinationLabel": "往 深水埗站（長沙灣海達邨）",
+              "fare": "$11.3"
             }
           ]
         },
@@ -164,7 +174,8 @@
               "stopId": "278",
               "stopName": "東涌站巴士總站",
               "direction": "O",
-              "destinationLabel": "往 大澳"
+              "destinationLabel": "往 大澳",
+              "fare": "$14.0（假日 $23.3）"
             }
           ]
         }
@@ -187,7 +198,8 @@
               "stopName": "長沙灣長荔街",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 黃泥頭（經沙田第一城）"
+              "destinationLabel": "往 黃泥頭（經沙田第一城）",
+              "fare": "$11.3"
             },
             {
               "id": "home-lck-286c",
@@ -197,7 +209,8 @@
               "stopName": "長沙灣長荔街",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 利安（經沙田第一城）"
+              "destinationLabel": "往 利安（經沙田第一城）",
+              "fare": "$11.3"
             }
           ]
         },
@@ -212,7 +225,8 @@
               "stopId": "002023",
               "stopName": "寶鄉街",
               "direction": "I",
-              "destinationLabel": "往 大圍方向（經沙田第一城）"
+              "destinationLabel": "往 大圍方向（經沙田第一城）",
+              "fare": "$14.6"
             }
           ]
         },
@@ -229,7 +243,8 @@
               "stopCode": "KT631",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 恆安方向"
+              "destinationLabel": "往 恆安方向",
+              "fare": "$9.8"
             },
             {
               "id": "home-cmyk-89x",
@@ -240,7 +255,8 @@
               "stopCode": "KT631",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 沙田站"
+              "destinationLabel": "往 沙田站",
+              "fare": "$8.6"
             }
           ]
         },
@@ -255,7 +271,8 @@
               "stopId": "001739",
               "stopName": "創紀之城",
               "direction": "I",
-              "destinationLabel": "往 沙田第一城方向"
+              "destinationLabel": "往 沙田第一城方向",
+              "fare": "$11.0"
             }
           ]
         },
@@ -272,7 +289,8 @@
               "stopCode": "AN201",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 大圍站方向"
+              "destinationLabel": "往 大圍站方向",
+              "fare": "$8.6"
             }
           ]
         },
@@ -288,7 +306,8 @@
               "stopName": "大老山隧道",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 恆安方向"
+              "destinationLabel": "往 恆安方向",
+              "fare": "$7.4"
             },
             {
               "id": "home-tates-c1-89x",
@@ -298,7 +317,8 @@
               "stopName": "大老山隧道",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 沙田站"
+              "destinationLabel": "往 沙田站",
+              "fare": "$6.3"
             },
             {
               "id": "home-tates-c1-85x",
@@ -308,7 +328,8 @@
               "stopName": "大老山隧道",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 馬鞍山市中心"
+              "destinationLabel": "往 馬鞍山市中心",
+              "fare": "$7.4"
             },
             {
               "id": "home-tates-c1-680",
@@ -318,7 +339,8 @@
               "stopName": "大老山隧道",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 馬鞍山（利安）方向（九巴／城巴聯營）"
+              "destinationLabel": "往 馬鞍山（利安）方向（九巴／城巴聯營）",
+              "fare": "$7.7"
             },
             {
               "id": "home-tates-c1-682",
@@ -327,7 +349,8 @@
               "stopId": "001985",
               "stopName": "大老山隧道巴士轉乘站",
               "direction": "O",
-              "destinationLabel": "往 馬鞍山（烏溪沙站方向）"
+              "destinationLabel": "往 馬鞍山（烏溪沙站方向）",
+              "fare": "$7.7"
             }
           ]
         },
@@ -343,7 +366,8 @@
               "stopId": "221",
               "stopName": "大澳",
               "direction": "I",
-              "destinationLabel": "往 東涌站巴士總站"
+              "destinationLabel": "往 東涌站巴士總站",
+              "fare": "$14.0（假日 $23.3）"
             }
           ]
         },
@@ -358,7 +382,8 @@
               "stopId": "001157",
               "stopName": "金鐘 - 添馬街",
               "direction": "I",
-              "destinationLabel": "往 沙田第一城"
+              "destinationLabel": "往 沙田第一城",
+              "fare": "$23.6"
             }
           ]
         }
@@ -381,7 +406,8 @@
               "stopName": "沙田市中心總站",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 廣源方向（經置富第一城）"
+              "destinationLabel": "往 廣源方向（經置富第一城）",
+              "fare": "$5.2"
             },
             {
               "id": "common-st-c1-80k",
@@ -391,7 +417,8 @@
               "stopName": "沙田市中心總站",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 愉翠苑方向（經置富第一城）"
+              "destinationLabel": "往 愉翠苑方向（經置富第一城）",
+              "fare": "$5.8"
             },
             {
               "id": "common-st-c1-86",
@@ -401,7 +428,8 @@
               "stopName": "沙田市中心總站",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 黃泥頭方向（經置富第一城）"
+              "destinationLabel": "往 黃泥頭方向（經置富第一城）",
+              "fare": "$5.2"
             },
             {
               "id": "common-st-c1-83k",
@@ -411,7 +439,8 @@
               "stopName": "沙田市中心總站",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 沙田第一城／黃泥頭方向"
+              "destinationLabel": "往 沙田第一城／黃泥頭方向",
+              "fare": "$5.2"
             },
             {
               "id": "common-st-c1-284",
@@ -421,7 +450,8 @@
               "stopName": "沙田市中心總站",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 濱景花園（經沙田第一城）"
+              "destinationLabel": "往 濱景花園（經沙田第一城）",
+              "fare": "$4.6"
             }
           ]
         },
@@ -437,7 +467,8 @@
               "stopName": "沙田第一城",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 沙田方向（新翠）"
+              "destinationLabel": "往 沙田方向（新翠）",
+              "fare": "$5.8"
             },
             {
               "id": "common-c1-wc-85k",
@@ -447,7 +478,8 @@
               "stopName": "沙田第一城",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 沙田站（經禾輋邨）"
+              "destinationLabel": "往 沙田站（經禾輋邨）",
+              "fare": "$5.8"
             },
             {
               "id": "common-c1-wc-86s",
@@ -457,7 +489,8 @@
               "stopName": "沙田第一城",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 沙田站（經禾輋邨）"
+              "destinationLabel": "往 沙田站（經禾輋邨）",
+              "fare": "$7.1"
             }
           ]
         },
@@ -473,7 +506,8 @@
               "stopName": "沙田第一城",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 沙田市中心（青衣碼頭方向）"
+              "destinationLabel": "往 沙田市中心（青衣碼頭方向）",
+              "fare": "$10.4"
             },
             {
               "id": "common-c1-st-83k",
@@ -483,7 +517,8 @@
               "stopName": "沙田第一城",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 沙田市中心"
+              "destinationLabel": "往 沙田市中心",
+              "fare": "$5.2"
             },
             {
               "id": "common-c1-st-86k",
@@ -493,7 +528,8 @@
               "stopName": "沙田第一城",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 沙田站"
+              "destinationLabel": "往 沙田站",
+              "fare": "$7.1"
             },
             {
               "id": "common-c1-st-89x",
@@ -503,7 +539,8 @@
               "stopName": "沙田第一城",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 沙田站"
+              "destinationLabel": "往 沙田站",
+              "fare": "$6.3"
             },
             {
               "id": "common-c1-st-284",
@@ -513,7 +550,8 @@
               "stopName": "沙田第一城",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 沙田市中心"
+              "destinationLabel": "往 沙田市中心",
+              "fare": "$4.6"
             },
             {
               "id": "common-c1-st-299x",
@@ -523,7 +561,8 @@
               "stopName": "沙田第一城",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 沙田市中心"
+              "destinationLabel": "往 沙田市中心",
+              "fare": "$4.6"
             }
           ]
         },
@@ -539,7 +578,8 @@
               "stopName": "沙田第一城",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 尖沙咀方向（九龍站）"
+              "destinationLabel": "往 尖沙咀方向（九龍站）",
+              "fare": "$9.0"
             },
             {
               "id": "common-c1-mktst-87d",
@@ -549,7 +589,8 @@
               "stopName": "沙田第一城",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 尖沙咀方向（紅磡站）"
+              "destinationLabel": "往 尖沙咀方向（紅磡站）",
+              "fare": "$9.0"
             }
           ]
         },
@@ -565,7 +606,8 @@
               "stopName": "尖沙咀轉車站 - 海防道",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 廣源方向（經第一城）"
+              "destinationLabel": "往 廣源方向（經第一城）",
+              "fare": "$9.0"
             },
             {
               "id": "common-mktst-c1-87d",
@@ -575,7 +617,8 @@
               "stopName": "尖沙咀轉車站 - 海防道",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 錦英苑方向（經沙田第一城）"
+              "destinationLabel": "往 錦英苑方向（經沙田第一城）",
+              "fare": "$10.8"
             }
           ]
         },
@@ -591,7 +634,8 @@
               "stopName": "沙田第一城",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 荃灣西站"
+              "destinationLabel": "往 荃灣西站",
+              "fare": "$10.4"
             },
             {
               "id": "common-c1-tw-49x",
@@ -601,7 +645,8 @@
               "stopName": "沙田第一城",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 青衣方向（經荃灣）"
+              "destinationLabel": "往 青衣方向（經荃灣）",
+              "fare": "$10.4"
             }
           ]
         },
@@ -617,7 +662,8 @@
               "stopName": "沙田第一城",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 城門隧道（葵涌邨方向）"
+              "destinationLabel": "往 城門隧道（葵涌邨方向）",
+              "fare": "$10.4"
             }
           ]
         },
@@ -633,7 +679,8 @@
               "stopName": "荃灣西站巴士總站",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 耀安（經沙田第一城）"
+              "destinationLabel": "往 耀安（經沙田第一城）",
+              "fare": "$10.4"
             },
             {
               "id": "common-tw-c1-49x",
@@ -643,7 +690,8 @@
               "stopName": "楊屋道街市",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 廣源（經置富第一城）"
+              "destinationLabel": "往 廣源（經置富第一城）",
+              "fare": "$9.3"
             }
           ]
         },
@@ -659,7 +707,8 @@
               "stopName": "城門隧道轉車站",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 葵芳(南)"
+              "destinationLabel": "往 葵芳(南)",
+              "fare": "免費轉乘"
             }
           ]
         },
@@ -676,7 +725,8 @@
               "stopCode": "KW900",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 城門隧道（水泉澳方向）"
+              "destinationLabel": "往 城門隧道（水泉澳方向）",
+              "fare": "$9.3"
             }
           ]
         },
@@ -691,7 +741,8 @@
               "stopId": "003731",
               "stopName": "沙田第一城（大涌橋路）",
               "direction": "O",
-              "destinationLabel": "往 香園圍口岸"
+              "destinationLabel": "往 香園圍口岸",
+              "fare": "$18.1"
             }
           ]
         },
@@ -706,7 +757,8 @@
               "stopId": "003714",
               "stopName": "香園圍口岸",
               "direction": "I",
-              "destinationLabel": "往 大圍站方向（經沙田第一城）"
+              "destinationLabel": "往 大圍站方向（經沙田第一城）",
+              "fare": "$18.1"
             }
           ]
         },
@@ -722,7 +774,8 @@
               "stopName": "沙田第一城",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 機場（地面運輸中心）"
+              "destinationLabel": "往 機場（地面運輸中心）",
+              "fare": "$23.4"
             }
           ]
         },
@@ -738,7 +791,8 @@
               "stopName": "機場地面運輸中心",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 烏溪沙站（經沙田第一城）"
+              "destinationLabel": "往 烏溪沙站（經沙田第一城）",
+              "fare": "$29.0"
             }
           ]
         },
@@ -755,7 +809,8 @@
               "stopCode": "ST530",
               "direction": "O",
               "serviceType": 1,
-              "destinationLabel": "往 金鐘方向（九巴／城巴聯營）"
+              "destinationLabel": "往 金鐘方向（九巴／城巴聯營）",
+              "fare": "$20.8"
             },
             {
               "id": "common-c1-np-682",
@@ -764,7 +819,8 @@
               "stopId": "003080",
               "stopName": "小瀝源路草地滾球場",
               "direction": "I",
-              "destinationLabel": "往 柴灣方向"
+              "destinationLabel": "往 柴灣方向",
+              "fare": "$20.8"
             }
           ]
         },
@@ -780,7 +836,8 @@
               "stopName": "港運城",
               "direction": "I",
               "serviceType": 1,
-              "destinationLabel": "往 馬鞍山（利安）方向（九巴／城巴聯營）"
+              "destinationLabel": "往 馬鞍山（利安）方向（九巴／城巴聯營）",
+              "fare": "$24.4"
             },
             {
               "id": "common-np-c1-682",
@@ -789,7 +846,8 @@
               "stopId": "001323",
               "stopName": "電照街",
               "direction": "O",
-              "destinationLabel": "往 馬鞍山（烏溪沙站方向）"
+              "destinationLabel": "往 馬鞍山（烏溪沙站方向）",
+              "fare": "$24.4"
             }
           ]
         }

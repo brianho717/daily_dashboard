@@ -13,6 +13,7 @@ export interface BusRouteConfig {
   serviceType?: number
   nlbRouteId?: string
   destinationLabel: string
+  fare?: string
   note?: string
 }
 

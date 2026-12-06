@@ -1,6 +1,7 @@
 export type BusCompany = 'KMB' | 'CTB' | 'NLB'
 export type BusDirection = 'O' | 'I'
 export type TabId = 'commute_to_work' | 'commute_home' | 'holiday'
+export type DepartureRegion = '香港島' | '九龍' | '新界' | '大嶼山'
 
 export interface BusRouteConfig {
   id: string
@@ -20,7 +21,27 @@ export interface BusRouteConfig {
 export interface LocationConfig {
   id: string
   name: string
+  departureRegion?: DepartureRegion
+  lat?: number
+  lng?: number
   routes: BusRouteConfig[]
+}
+
+export type GeoStatus = 'locating' | 'located' | 'denied' | 'unavailable'
+
+export interface UserLocationInfo {
+  status: GeoStatus
+  lat: number | null
+  lng: number | null
+  region: DepartureRegion | null
+  district: string | null
+  isOutsideHk?: boolean
+}
+
+export interface NearbySuggestion {
+  location: LocationConfig
+  distanceMeters: number
+  distanceText: string
 }
 
 export interface TabConfig {
@@ -49,6 +70,15 @@ export interface WeatherWarning {
   issueTime?: string
 }
 
+export interface ForecastDay {
+  dateLabel: string
+  weekday: string
+  iconCode: number | null
+  minTemp: number | null
+  maxTemp: number | null
+  psr: string | null
+}
+
 export interface WeatherData {
   temperature: number | null
   station: string
@@ -57,7 +87,17 @@ export interface WeatherData {
   iconCode: number | null
   humidity: number | null
   warnings: WeatherWarning[]
+  forecast3Days: ForecastDay[]
   updateTime: string | null
+}
+
+export type CatchStatus = 'comfortable' | 'hurry' | 'miss_next_ok' | 'miss'
+
+export interface CatchAssessment {
+  status: CatchStatus
+  walkMinutes: number
+  distanceText: string
+  label: string
 }
 
 export interface BusEtaArrival {

@@ -1,10 +1,28 @@
-import { AlertCircle, Clock, Info } from 'lucide-react'
-import type { BusEtaArrival, BusRouteEtaResult } from '../types/dashboard'
+import { useState } from 'react'
+import {
+  AlertCircle,
+  ChevronDown,
+  Clock,
+  ExternalLink,
+  Footprints,
+  Info,
+  Navigation,
+} from 'lucide-react'
+import type {
+  BusEtaArrival,
+  BusRouteEtaResult,
+  UserLocationInfo,
+} from '../types/dashboard'
+import { evaluateCatchability } from '../utils/location'
 
 interface BusRouteCardProps {
   result: BusRouteEtaResult
   loading: boolean
   index: number
+  distanceMeters?: number | null
+  stopLat?: number | null
+  stopLng?: number | null
+  userLocation?: UserLocationInfo
 }
 
 function formatMinutesLabel(arrival: BusEtaArrival): {
@@ -25,7 +43,17 @@ function formatMinutesLabel(arrival: BusEtaArrival): {
   }
 }
 
-export function BusRouteCard({ result, loading, index }: BusRouteCardProps) {
+export function BusRouteCard({
+  result,
+  loading,
+  index,
+  distanceMeters = null,
+  stopLat = null,
+  stopLng = null,
+  userLocation,
+}: BusRouteCardProps) {
+  const [showWalkingMap, setShowWalkingMap] = useState(false)
+
   const { config, arrivals, error } = result
   const company = config.company
   const badgeClasses =
@@ -43,148 +71,277 @@ export function BusRouteCard({ result, loading, index }: BusRouteCardProps) {
   const secondary = validArrivals.slice(1, 3)
 
   const primaryDisplay = primary ? formatMinutesLabel(primary) : null
+  const catchAssessment =
+    !error && validArrivals.length > 0
+      ? evaluateCatchability(distanceMeters, validArrivals)
+      : null
+
+  const catchStyle =
+    catchAssessment?.status === 'comfortable'
+      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+      : catchAssessment?.status === 'hurry'
+        ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
+        : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
+
+  const hasStopCoords = typeof stopLat === 'number' && typeof stopLng === 'number'
+  const hasUserCoords =
+    userLocation?.status === 'located' &&
+    typeof userLocation.lat === 'number' &&
+    typeof userLocation.lng === 'number'
+
+  const embedMapUrl = hasStopCoords
+    ? hasUserCoords
+      ? `https://maps.google.com/maps?saddr=${userLocation.lat},${userLocation.lng}&daddr=${stopLat},${stopLng}&dirflg=w&hl=zh-TW&output=embed`
+      : `https://maps.google.com/maps?q=${stopLat},${stopLng}&z=17&hl=zh-TW&output=embed`
+    : null
+
+  const googleMapsDirUrl = hasStopCoords
+    ? hasUserCoords
+      ? `https://www.google.com/maps/dir/?api=1&origin=${userLocation.lat},${userLocation.lng}&destination=${stopLat},${stopLng}&travelmode=walking`
+      : `https://www.google.com/maps/dir/?api=1&destination=${stopLat},${stopLng}&travelmode=walking`
+    : null
+
+  const appleMapsDirUrl = hasStopCoords
+    ? hasUserCoords
+      ? `https://maps.apple.com/?saddr=${userLocation.lat},${userLocation.lng}&daddr=${stopLat},${stopLng}&dirflg=w`
+      : `https://maps.apple.com/?daddr=${stopLat},${stopLng}&dirflg=w`
+    : null
 
   return (
     <article
       style={{ animationDelay: `${index * 40}ms` }}
-      className="surface-card animate-card-in rounded-2xl p-4 transition-opacity"
+      className="surface-card animate-card-in overflow-hidden rounded-2xl transition-all"
     >
-      <div className="flex items-start justify-between gap-3">
-        {/* Left: Route Badge + Stop & Destination */}
-        <div className="flex min-w-0 items-start gap-3">
-          {/* Operator Route Badge */}
-          <div className="flex shrink-0 flex-col items-center">
-            <div
-              className={`font-tabular relative flex h-11 min-w-[64px] items-center justify-center overflow-hidden rounded-xl px-2.5 text-lg font-extrabold tracking-tight shadow-xs ${badgeClasses}`}
-            >
-              <span>{config.route}</span>
-              {company === 'CTB' && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-1 bg-[#0055A5]"
-                />
+      {/* Clickable Main Card Header */}
+      <button
+        type="button"
+        onClick={() => hasStopCoords && setShowWalkingMap((v) => !v)}
+        aria-expanded={showWalkingMap}
+        className="w-full p-4 text-left transition-colors hover:bg-slate-50/70 active:bg-slate-100/70 dark:hover:bg-slate-800/30 dark:active:bg-slate-800/50"
+      >
+        <div className="flex items-start justify-between gap-3">
+          {/* Left: Route Badge + Stop & Destination */}
+          <div className="flex min-w-0 items-start gap-3">
+            {/* Operator Route Badge */}
+            <div className="flex shrink-0 flex-col items-center">
+              <div
+                className={`font-tabular relative flex h-11 min-w-[64px] items-center justify-center overflow-hidden rounded-xl px-2.5 text-lg font-extrabold tracking-tight shadow-xs ${badgeClasses}`}
+              >
+                <span>{config.route}</span>
+                {company === 'CTB' && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-1 bg-[#0055A5]"
+                  />
+                )}
+              </div>
+              <span className="mt-1 text-[11px] font-semibold tracking-wide text-slate-400 dark:text-slate-500">
+                {operatorLabel}
+              </span>
+            </div>
+
+            {/* Stop Name, Fare & Direction */}
+            <div className="min-w-0 pt-0.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h2 className="truncate text-[15px] font-bold text-slate-900 dark:text-slate-100">
+                  {config.stopName}
+                </h2>
+                {config.stopCode && (
+                  <span className="font-tabular rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                    {config.stopCode}
+                  </span>
+                )}
+                {config.fare && (
+                  <span className="font-tabular rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    {config.fare}
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                {config.destinationLabel}
+              </p>
+              {config.note && (
+                <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500">
+                  <Info className="h-3 w-3 shrink-0" />
+                  <span>{config.note}</span>
+                </p>
               )}
             </div>
-            <span className="mt-1 text-[11px] font-semibold tracking-wide text-slate-400 dark:text-slate-500">
-              {operatorLabel}
-            </span>
           </div>
 
-          {/* Stop Name, Fare & Direction */}
-          <div className="min-w-0 pt-0.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <h2 className="truncate text-[15px] font-bold text-slate-900 dark:text-slate-100">
-                {config.stopName}
-              </h2>
-              {config.stopCode && (
-                <span className="font-tabular rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                  {config.stopCode}
+          {/* Right: Primary Next Bus ETA */}
+          <div className="shrink-0 text-right">
+            {loading && !primary && !error ? (
+              <div className="flex flex-col items-end gap-1.5 pt-1">
+                <div className="h-7 w-16 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-700" />
+                <div className="h-3.5 w-11 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+              </div>
+            ) : error ? (
+              <div className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-600 dark:bg-rose-500/15 dark:text-rose-400">
+                <AlertCircle className="h-3.5 w-3.5" />
+                <span>連線失敗</span>
+              </div>
+            ) : primary && primaryDisplay ? (
+              <div className="flex flex-col items-end">
+                <div className="flex items-baseline justify-end gap-1">
+                  <span
+                    className={`font-tabular leading-none font-extrabold tracking-tight ${
+                      primaryDisplay.unit ? 'text-[28px]' : 'py-1 text-[18px]'
+                    } ${
+                      primaryDisplay.urgent
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-slate-900 dark:text-white'
+                    }`}
+                  >
+                    {primaryDisplay.value}
+                  </span>
+                  {primaryDisplay.unit && (
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      {primaryDisplay.unit}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                  {primary.clockTime && (
+                    <span className="font-tabular font-semibold">{primary.clockTime}</span>
+                  )}
+                  {primary.remark && (
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                      {primary.remark}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="pt-1 text-right">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                  <Clock className="h-3.5 w-3.5" />
+                  <span>暫無班次</span>
                 </span>
-              )}
-              {config.fare && (
-                <span className="font-tabular rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                  {config.fare}
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-              {config.destinationLabel}
-            </p>
-            {config.note && (
-              <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500">
-                <Info className="h-3 w-3 shrink-0" />
-                <span>{config.note}</span>
-              </p>
+                {remarkOnly && (
+                  <p className="mt-1 max-w-[140px] text-[11px] text-slate-400 dark:text-slate-500">
+                    {remarkOnly}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </div>
 
-        {/* Right: Primary Next Bus ETA */}
-        <div className="shrink-0 text-right">
-          {loading && !primary && !error ? (
-            <div className="flex flex-col items-end gap-1.5 pt-1">
-              <div className="h-7 w-16 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-700" />
-              <div className="h-3.5 w-11 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
-            </div>
-          ) : error ? (
-            <div className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-600 dark:bg-rose-500/15 dark:text-rose-400">
-              <AlertCircle className="h-3.5 w-3.5" />
-              <span>連線失敗</span>
-            </div>
-          ) : primary && primaryDisplay ? (
-            <div className="flex flex-col items-end">
-              <div className="flex items-baseline justify-end gap-1">
-                <span
-                  className={`font-tabular leading-none font-extrabold tracking-tight ${
-                    primaryDisplay.unit
-                      ? 'text-[28px]'
-                      : 'text-[18px] py-1'
-                  } ${
-                    primaryDisplay.urgent
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-slate-900 dark:text-white'
-                  }`}
-                >
-                  {primaryDisplay.value}
-                </span>
-                {primaryDisplay.unit && (
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    {primaryDisplay.unit}
-                  </span>
-                )}
-              </div>
-              <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                {primary.clockTime && (
-                  <span className="font-tabular font-semibold">{primary.clockTime}</span>
-                )}
-                {primary.remark && (
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                    {primary.remark}
-                  </span>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="pt-1 text-right">
-              <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                <Clock className="h-3.5 w-3.5" />
-                <span>暫無班次</span>
+        {/* Walking Catchability Assessment (for nearby stops <= 2km) */}
+        {catchAssessment && (
+          <div
+            className={`mt-2.5 flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold ${catchStyle}`}
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Footprints className="h-3.5 w-3.5 shrink-0" />
+              <span className="font-tabular">
+                步行約 {catchAssessment.walkMinutes} 分鐘（{catchAssessment.distanceText}）
               </span>
-              {remarkOnly && (
-                <p className="mt-1 max-w-[140px] text-[11px] text-slate-400 dark:text-slate-500">
-                  {remarkOnly}
-                </p>
-              )}
-            </div>
+            </span>
+            <span className="shrink-0">{catchAssessment.label}</span>
+          </div>
+        )}
+
+        {/* Upcoming 2nd & 3rd Bus Strip + Walking Route Hint */}
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800/90">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+            {secondary.length > 0 ? (
+              <>
+                <span className="font-medium text-slate-400 dark:text-slate-500">後續</span>
+                {secondary.map((item, idx) => {
+                  const label = formatMinutesLabel(item)
+                  return (
+                    <div
+                      key={item.etaSeq}
+                      className="font-tabular inline-flex items-baseline gap-1 text-slate-700 dark:text-slate-300"
+                    >
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                        #{idx + 2}
+                      </span>
+                      <span className="font-bold">
+                        {label.unit ? `${label.value} 分鐘` : label.value}
+                      </span>
+                      {item.clockTime && (
+                        <span className="text-slate-400 dark:text-slate-500">
+                          · {item.clockTime}
+                        </span>
+                      )}
+                    </div>
+                  )
+                })}
+              </>
+            ) : (
+              <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                點擊查看步行前往車站路線
+              </span>
+            )}
+          </div>
+
+          {hasStopCoords && (
+            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-sky-600 dark:text-sky-400">
+              <Navigation className="h-3 w-3" />
+              <span>{showWalkingMap ? '收起路線' : '步行路線'}</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${
+                  showWalkingMap ? 'rotate-180' : ''
+                }`}
+              />
+            </span>
           )}
         </div>
-      </div>
+      </button>
 
-      {/* Upcoming 2nd & 3rd Bus Strip */}
-      {secondary.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800/90">
-          <span className="font-medium text-slate-400 dark:text-slate-500">後續班次</span>
-          {secondary.map((item, idx) => {
-            const label = formatMinutesLabel(item)
-            return (
-              <div
-                key={item.etaSeq}
-                className="font-tabular inline-flex items-baseline gap-1 text-slate-700 dark:text-slate-300"
+      {/* Expandable Walking Directions Drawer */}
+      {showWalkingMap && embedMapUrl && (
+        <div className="border-t border-slate-100 bg-slate-50/70 px-4 pt-3 pb-4 dark:border-slate-800/90 dark:bg-slate-900/50">
+          <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
+              <Footprints className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+              <span>
+                {hasUserCoords
+                  ? `由現時位置步行往「${config.stopName}」`
+                  : `上車車站位置：${config.stopName}`}
+              </span>
+            </span>
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-slate-200/40 dark:border-slate-700/80 dark:bg-slate-800">
+            <iframe
+              title={`步行前往 ${config.stopName} 路線圖`}
+              src={embedMapUrl}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="h-52 w-full border-0"
+            />
+          </div>
+
+          <div className="mt-2.5 grid grid-cols-2 gap-2">
+            {googleMapsDirUrl && (
+              <a
+                href={googleMapsDirUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-3 text-xs font-semibold text-white transition hover:bg-sky-700 active:scale-[0.98] dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
               >
-                <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                  #{idx + 2}
-                </span>
-                <span className="font-bold">
-                  {label.unit ? `${label.value} 分鐘` : label.value}
-                </span>
-                {item.clockTime && (
-                  <span className="text-slate-400 dark:text-slate-500">
-                    · {item.clockTime}
-                  </span>
-                )}
-              </div>
-            )
-          })}
+                <Navigation className="h-3.5 w-3.5" />
+                <span>Google Maps 步行</span>
+                <ExternalLink className="h-3 w-3 opacity-80" />
+              </a>
+            )}
+            {appleMapsDirUrl && (
+              <a
+                href={appleMapsDirUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-slate-200/90 px-3 text-xs font-semibold text-slate-800 transition hover:bg-slate-200 active:scale-[0.98] dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              >
+                <Footprints className="h-3.5 w-3.5" />
+                <span>Apple 地圖步行</span>
+                <ExternalLink className="h-3 w-3 opacity-70" />
+              </a>
+            )}
+          </div>
         </div>
       )}
     </article>

@@ -1,4 +1,10 @@
-import type { WeatherConfig, WeatherData, WeatherWarning } from '../types/dashboard'
+import type {
+  ForecastDay,
+  WeatherConfig,
+  WeatherData,
+  WeatherWarning,
+} from '../types/dashboard'
+import { getHongKongDateParts } from '../utils/time'
 
 const HKO_BASE = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php'
 
@@ -20,11 +26,17 @@ interface HkoRhrreadResponse {
   updateTime?: string
 }
 
+interface HkoFndDay {
+  forecastDate?: string
+  week?: string
+  ForecastIcon?: number
+  PSR?: string
+  forecastMintemp?: { value: number }
+  forecastMaxtemp?: { value: number }
+}
+
 interface HkoFndResponse {
-  weatherForecast?: Array<{
-    forecastMintemp?: { value: number }
-    forecastMaxtemp?: { value: number }
-  }>
+  weatherForecast?: HkoFndDay[]
 }
 
 interface HkoWarnItem {
@@ -33,6 +45,18 @@ interface HkoWarnItem {
   type?: string
   actionCode?: string
   issueTime?: string
+}
+
+function formatHkoForecastDate(yyyymmdd: string | undefined): string {
+  if (!yyyymmdd || yyyymmdd.length !== 8) return ''
+  const m = Number(yyyymmdd.slice(4, 6))
+  const d = Number(yyyymmdd.slice(6, 8))
+  return `${m}/${d}`
+}
+
+function shortenWeekday(week: string | undefined): string {
+  if (!week) return ''
+  return week.replace(/^星期/, '週')
 }
 
 export async function fetchHkoWeather(
@@ -79,10 +103,30 @@ export async function fetchHkoWeather(
 
   let minTemp: number | null = null
   let maxTemp: number | null = null
+  const forecast3Days: ForecastDay[] = []
+
   if (fndRes.status === 'fulfilled') {
-    const today = fndRes.value.weatherForecast?.[0]
-    minTemp = today?.forecastMintemp?.value ?? null
-    maxTemp = today?.forecastMaxtemp?.value ?? null
+    const list = fndRes.value.weatherForecast ?? []
+    const { year, month, day } = getHongKongDateParts()
+    const todayYmd = `${year}${String(month).padStart(2, '0')}${String(day).padStart(2, '0')}`
+
+    const todayEntry = list.find((d) => d.forecastDate === todayYmd) ?? list[0]
+    minTemp = todayEntry?.forecastMintemp?.value ?? null
+    maxTemp = todayEntry?.forecastMaxtemp?.value ?? null
+
+    const upcoming = list.filter((d) => (d.forecastDate ?? '') > todayYmd)
+    const threeDays = (upcoming.length >= 3 ? upcoming : list.slice(1)).slice(0, 3)
+
+    for (const d of threeDays) {
+      forecast3Days.push({
+        dateLabel: formatHkoForecastDate(d.forecastDate),
+        weekday: shortenWeekday(d.week),
+        iconCode: d.ForecastIcon ?? null,
+        minTemp: d.forecastMintemp?.value ?? null,
+        maxTemp: d.forecastMaxtemp?.value ?? null,
+        psr: d.PSR ?? null,
+      })
+    }
   }
 
   const warnings: WeatherWarning[] = []
@@ -109,6 +153,7 @@ export async function fetchHkoWeather(
     iconCode,
     humidity,
     warnings,
+    forecast3Days,
     updateTime,
   }
 }

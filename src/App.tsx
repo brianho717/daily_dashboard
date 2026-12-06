@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import rawConfig from './config/dashboard.config.json'
 import { BusRouteCard } from './components/BusRouteCard'
 import { LocationSelector } from './components/LocationSelector'
@@ -10,9 +10,18 @@ import { fetchHkoWeather } from './services/weatherApi'
 import type {
   BusRouteEtaResult,
   DashboardConfig,
+  DepartureRegion,
+  LocationConfig,
+  NearbySuggestion,
   TabId,
+  UserLocationInfo,
   WeatherData,
 } from './types/dashboard'
+import {
+  classifyHongKongLocation,
+  getNearbySuggestions,
+  haversineDistanceMeters,
+} from './utils/location'
 import { getDefaultTabByTime } from './utils/time'
 
 const config = rawConfig as DashboardConfig
@@ -40,6 +49,17 @@ function getInitialSelectedLocations(): Record<TabId, string> {
   return initial
 }
 
+function getInitialRegions(
+  initialLocations: Record<TabId, string>,
+): Record<TabId, DepartureRegion> {
+  const regions = {} as Record<TabId, DepartureRegion>
+  for (const tab of config.tabs) {
+    const loc = tab.locations.find((l) => l.id === initialLocations[tab.id])
+    regions[tab.id] = loc?.departureRegion ?? '新界'
+  }
+  return regions
+}
+
 export function App() {
   const [isDark, setIsDark] = useState<boolean>(() =>
     document.documentElement.classList.contains('dark'),
@@ -48,6 +68,18 @@ export function App() {
   const [selectedLocations, setSelectedLocations] = useState<Record<TabId, string>>(
     getInitialSelectedLocations,
   )
+  const [activeRegions, setActiveRegions] = useState<Record<TabId, DepartureRegion>>(() =>
+    getInitialRegions(getInitialSelectedLocations()),
+  )
+
+  const [userLocation, setUserLocation] = useState<UserLocationInfo>(() => ({
+    status: typeof navigator !== 'undefined' && 'geolocation' in navigator ? 'locating' : 'unavailable',
+    lat: null,
+    lng: null,
+    region: null,
+    district: null,
+  }))
+  const manuallyPickedTabsRef = useRef<Set<TabId>>(new Set())
 
   const [weather, setWeather] = useState<WeatherData | null>(null)
   const [weatherLoading, setWeatherLoading] = useState<boolean>(true)
@@ -64,10 +96,111 @@ export function App() {
     [activeTabId],
   )
 
+  const showRegions = useMemo(
+    () => activeTab.locations.some((loc) => loc.departureRegion !== undefined),
+    [activeTab],
+  )
+
+  const activeRegion = activeRegions[activeTab.id] ?? '新界'
+
   const activeLocation = useMemo(() => {
     const locId = selectedLocations[activeTab.id]
     return activeTab.locations.find((l) => l.id === locId) ?? activeTab.locations[0]
   }, [activeTab, selectedLocations])
+
+  // Compute nearest route suggestions for any region-enabled tab (下班 & 常用) when GPS is available
+  const nearbySuggestions = useMemo<NearbySuggestion[]>(() => {
+    if (
+      !showRegions ||
+      userLocation.status !== 'located' ||
+      userLocation.lat === null ||
+      userLocation.lng === null
+    ) {
+      return []
+    }
+    return getNearbySuggestions(activeTab.locations, userLocation.lat, userLocation.lng, 3)
+  }, [activeTab.locations, showRegions, userLocation])
+
+  // Request browser geolocation & auto-select nearest departure region + route for all region-enabled tabs
+  const locateUser = useCallback((forceAutoSelect = false) => {
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      setUserLocation({
+        status: 'unavailable',
+        lat: null,
+        lng: null,
+        region: null,
+        district: null,
+      })
+      return
+    }
+
+    setUserLocation((prev) => ({ ...prev, status: 'locating' }))
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude
+        const lng = pos.coords.longitude
+        const classified = classifyHongKongLocation(lat, lng)
+
+        setUserLocation({
+          status: 'located',
+          lat,
+          lng,
+          region: classified.region,
+          district: classified.district,
+          isOutsideHk: classified.isOutsideHk,
+        })
+
+        // Auto-select closest departure region & nearest route for each region-enabled tab (下班 & 常用)
+        const regionUpdates: Partial<Record<TabId, DepartureRegion>> = {}
+        const locationUpdates: Partial<Record<TabId, string>> = {}
+
+        for (const tab of config.tabs) {
+          const hasRegions = tab.locations.some((loc) => loc.departureRegion !== undefined)
+          if (!hasRegions) continue
+          if (!forceAutoSelect && manuallyPickedTabsRef.current.has(tab.id)) continue
+
+          const suggestions = getNearbySuggestions(tab.locations, lat, lng, 1)
+          const nearest = suggestions[0]?.location
+          if (nearest) {
+            if (nearest.departureRegion) {
+              regionUpdates[tab.id] = nearest.departureRegion
+            }
+            locationUpdates[tab.id] = nearest.id
+          }
+        }
+
+        if (Object.keys(regionUpdates).length > 0) {
+          setActiveRegions((prev) => ({ ...prev, ...regionUpdates }))
+        }
+        if (Object.keys(locationUpdates).length > 0) {
+          setSelectedLocations((prev) => ({ ...prev, ...locationUpdates }))
+        }
+      },
+      (err) => {
+        setUserLocation({
+          status: err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable',
+          lat: null,
+          lng: null,
+          region: null,
+          district: null,
+        })
+      },
+      {
+        enableHighAccuracy: false,
+        timeout: 8000,
+        maximumAge: 60_000,
+      },
+    )
+  }, [])
+
+  // Auto-locate on initial site open
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      locateUser(false)
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [locateUser])
 
   // Derive placeholder cards immediately when switching locations
   const displayedResults = useMemo<BusRouteEtaResult[]>(() => {
@@ -211,6 +344,9 @@ export function App() {
 
   const handleSelectLocation = useCallback(
     (locationId: string) => {
+      if (showRegions) {
+        manuallyPickedTabsRef.current.add(activeTab.id)
+      }
       setSelectedLocations((prev) => {
         const next = { ...prev, [activeTab.id]: locationId }
         try {
@@ -223,14 +359,83 @@ export function App() {
       setEtaLoading(true)
       setSecondsLeft(config.refreshIntervalSeconds)
     },
-    [activeTab.id],
+    [activeTab.id, showRegions],
   )
+
+  const handleSelectRegion = useCallback(
+    (region: DepartureRegion) => {
+      manuallyPickedTabsRef.current.add(activeTab.id)
+      setActiveRegions((prev) => ({ ...prev, [activeTab.id]: region }))
+
+      // Pick the closest (or first) location in the newly selected region
+      const regionLocations = activeTab.locations.filter(
+        (loc) => loc.departureRegion === region,
+      )
+      if (regionLocations.length === 0) return
+
+      let chosen = regionLocations[0]
+      if (
+        userLocation.status === 'located' &&
+        userLocation.lat !== null &&
+        userLocation.lng !== null
+      ) {
+        const userLat = userLocation.lat
+        const userLng = userLocation.lng
+        let minD = Number.POSITIVE_INFINITY
+        for (const loc of regionLocations) {
+          if (typeof loc.lat === 'number' && typeof loc.lng === 'number') {
+            const d = haversineDistanceMeters(userLat, userLng, loc.lat, loc.lng)
+            if (d < minD) {
+              minD = d
+              chosen = loc
+            }
+          }
+        }
+      }
+
+      handleSelectLocation(chosen.id)
+    },
+    [activeTab.id, activeTab.locations, handleSelectLocation, userLocation],
+  )
+
+  const handleSelectSuggestion = useCallback(
+    (location: LocationConfig) => {
+      manuallyPickedTabsRef.current.add(activeTab.id)
+      if (location.departureRegion) {
+        const region = location.departureRegion
+        setActiveRegions((prev) => ({ ...prev, [activeTab.id]: region }))
+      }
+      handleSelectLocation(location.id)
+    },
+    [activeTab.id, handleSelectLocation],
+  )
+
+  const activeLocationDistanceMeters = useMemo<number | null>(() => {
+    if (
+      userLocation.status !== 'located' ||
+      userLocation.lat === null ||
+      userLocation.lng === null ||
+      !activeLocation ||
+      typeof activeLocation.lat !== 'number' ||
+      typeof activeLocation.lng !== 'number'
+    ) {
+      return null
+    }
+    return haversineDistanceMeters(
+      userLocation.lat,
+      userLocation.lng,
+      activeLocation.lat,
+      activeLocation.lng,
+    )
+  }, [activeLocation, userLocation])
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-[calc(env(safe-area-inset-bottom)+24px)]">
       <WeatherHeader
         weather={weather}
         weatherLoading={weatherLoading}
+        userLocation={userLocation}
+        onRetryLocate={() => locateUser(true)}
         isDark={isDark}
         onToggleTheme={handleToggleTheme}
       />
@@ -246,6 +451,12 @@ export function App() {
             locations={activeTab.locations}
             activeLocationId={activeLocation?.id ?? ''}
             onSelectLocation={handleSelectLocation}
+            showRegions={showRegions}
+            activeRegion={activeRegion}
+            onSelectRegion={handleSelectRegion}
+            userLocation={userLocation}
+            nearbySuggestions={nearbySuggestions}
+            onSelectSuggestion={handleSelectSuggestion}
           />
         </div>
 
@@ -267,6 +478,10 @@ export function App() {
               result={result}
               loading={etaLoading}
               index={idx}
+              distanceMeters={activeLocationDistanceMeters}
+              stopLat={activeLocation?.lat ?? null}
+              stopLng={activeLocation?.lng ?? null}
+              userLocation={userLocation}
             />
           ))}
         </section>

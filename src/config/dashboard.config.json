@@ -39,7 +39,9 @@
               "destinationLabel": "往 深水埗站（長沙灣海達邨）",
               "fare": "$11.3"
             }
-          ]
+          ],
+          "lat": 22.388438,
+          "lng": 114.201825
         },
         {
           "id": "work-tpbc",
@@ -55,7 +57,9 @@
               "destinationLabel": "往 廣福道（香園圍口岸）",
               "fare": "$18.1"
             }
-          ]
+          ],
+          "lat": 22.389427,
+          "lng": 114.203331
         },
         {
           "id": "work-cmyk",
@@ -71,7 +75,9 @@
               "destinationLabel": "往 觀塘方向（藍田站）",
               "fare": "$11.0"
             }
-          ]
+          ],
+          "lat": 22.386286,
+          "lng": 114.202507
         },
         {
           "id": "work-ycwh",
@@ -113,7 +119,9 @@
               "destinationLabel": "往 大老山隧道（紅磡）",
               "fare": "$8.6"
             }
-          ]
+          ],
+          "lat": 22.388524,
+          "lng": 114.203828
         },
         {
           "id": "work-tates-ycwh",
@@ -130,7 +138,9 @@
               "destinationLabel": "往 中秀茂坪",
               "fare": "$8.6"
             }
-          ]
+          ],
+          "lat": 22.377526,
+          "lng": 114.212311
         },
         {
           "id": "work-taio",
@@ -160,7 +170,9 @@
               "destinationLabel": "往 深水埗站（長沙灣海達邨）",
               "fare": "$11.3"
             }
-          ]
+          ],
+          "lat": 22.388438,
+          "lng": 114.201825
         },
         {
           "id": "work-tc-taio",
@@ -177,7 +189,9 @@
               "destinationLabel": "往 大澳",
               "fare": "$14.0（假日 $23.3）"
             }
-          ]
+          ],
+          "lat": 22.289862,
+          "lng": 113.939616
         }
       ]
     },
@@ -212,7 +226,10 @@
               "destinationLabel": "往 利安（經沙田第一城）",
               "fare": "$11.3"
             }
-          ]
+          ],
+          "departureRegion": "九龍",
+          "lat": 22.336786,
+          "lng": 114.147023
         },
         {
           "id": "home-tpbc",
@@ -228,7 +245,10 @@
               "destinationLabel": "往 大圍方向（經沙田第一城）",
               "fare": "$14.6"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.449296,
+          "lng": 114.166977
         },
         {
           "id": "home-cmyk",
@@ -258,7 +278,10 @@
               "destinationLabel": "往 沙田站",
               "fare": "$8.6"
             }
-          ]
+          ],
+          "departureRegion": "九龍",
+          "lat": 22.313205,
+          "lng": 114.223623
         },
         {
           "id": "home-kt-to-c1",
@@ -274,7 +297,10 @@
               "destinationLabel": "往 沙田第一城方向",
               "fare": "$11.0"
             }
-          ]
+          ],
+          "departureRegion": "九龍",
+          "lat": 22.313762,
+          "lng": 114.222389
         },
         {
           "id": "home-ycwh",
@@ -292,7 +318,10 @@
               "destinationLabel": "往 大圍站方向",
               "fare": "$8.6"
             }
-          ]
+          ],
+          "departureRegion": "九龍",
+          "lat": 22.31888,
+          "lng": 114.235884
         },
         {
           "id": "home-tates-to-c1",
@@ -352,7 +381,10 @@
               "destinationLabel": "往 馬鞍山（烏溪沙站方向）",
               "fare": "$7.7"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.376736,
+          "lng": 114.211962
         },
         {
           "id": "home-taio",
@@ -369,7 +401,10 @@
               "destinationLabel": "往 東涌站巴士總站",
               "fare": "$14.0（假日 $23.3）"
             }
-          ]
+          ],
+          "departureRegion": "大嶼山",
+          "lat": 22.25253,
+          "lng": 113.862753
         },
         {
           "id": "home-admiralty",
@@ -385,7 +420,10 @@
               "destinationLabel": "往 沙田第一城",
               "fare": "$23.6"
             }
-          ]
+          ],
+          "departureRegion": "香港島",
+          "lat": 22.279092,
+          "lng": 114.163933
         }
       ]
     },
@@ -453,7 +491,10 @@
               "destinationLabel": "往 濱景花園（經沙田第一城）",
               "fare": "$4.6"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.381869,
+          "lng": 114.187905
         },
         {
           "id": "common-c1-to-wc-st",
@@ -492,7 +533,10 @@
               "destinationLabel": "往 沙田站（經禾輋邨）",
               "fare": "$7.1"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.388459,
+          "lng": 114.201851
         },
         {
           "id": "common-c1-to-st",
@@ -564,7 +608,10 @@
               "destinationLabel": "往 沙田市中心",
               "fare": "$4.6"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.388409,
+          "lng": 114.201794
         },
         {
           "id": "common-c1-to-mktst",
@@ -592,7 +639,10 @@
               "destinationLabel": "往 尖沙咀方向（紅磡站）",
               "fare": "$9.0"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.388375,
+          "lng": 114.201751
         },
         {
           "id": "common-mktst-to-c1",
@@ -619,6 +669,29 @@
               "serviceType": 1,
               "destinationLabel": "往 錦英苑方向（經沙田第一城）",
               "fare": "$10.8"
+            }
+          ],
+          "departureRegion": "九龍",
+          "lat": 22.297792,
+          "lng": 114.172054
+        },
+        {
+          "id": "common-ssp-to-c1",
+          "name": "深水埗>沙田第一城",
+          "departureRegion": "九龍",
+          "lat": 22.331051,
+          "lng": 114.159891,
+          "routes": [
+            {
+              "id": "common-ssp-c1-286c",
+              "company": "KMB",
+              "route": "286C",
+              "stopId": "099E9950742D6414",
+              "stopName": "深水埗(欽州街)",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 利安方向（經沙田第一城）",
+              "fare": "$11.3"
             }
           ]
         },
@@ -648,7 +721,10 @@
               "destinationLabel": "往 青衣方向（經荃灣）",
               "fare": "$10.4"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.388409,
+          "lng": 114.201794
         },
         {
           "id": "common-c1-to-smt",
@@ -665,7 +741,10 @@
               "destinationLabel": "往 城門隧道（葵涌邨方向）",
               "fare": "$10.4"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.388409,
+          "lng": 114.201794
         },
         {
           "id": "common-tw-to-c1",
@@ -693,7 +772,10 @@
               "destinationLabel": "往 廣源（經置富第一城）",
               "fare": "$9.3"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.367685,
+          "lng": 114.111054
         },
         {
           "id": "common-smt-to-kf",
@@ -710,7 +792,10 @@
               "destinationLabel": "往 葵芳(南)",
               "fare": "免費轉乘"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.381495,
+          "lng": 114.137657
         },
         {
           "id": "common-kf-to-smt",
@@ -728,7 +813,10 @@
               "destinationLabel": "往 城門隧道（水泉澳方向）",
               "fare": "$9.3"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.357064,
+          "lng": 114.128765
         },
         {
           "id": "common-c1-to-liantang",
@@ -744,7 +832,10 @@
               "destinationLabel": "往 香園圍口岸",
               "fare": "$18.1"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.389427,
+          "lng": 114.203331
         },
         {
           "id": "common-liantang-to-c1",
@@ -760,7 +851,10 @@
               "destinationLabel": "往 大圍站方向（經沙田第一城）",
               "fare": "$18.1"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.552059,
+          "lng": 114.15382
         },
         {
           "id": "common-c1-to-airport",
@@ -777,7 +871,10 @@
               "destinationLabel": "往 機場（地面運輸中心）",
               "fare": "$23.4"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.388434,
+          "lng": 114.201784
         },
         {
           "id": "common-airport-to-c1",
@@ -794,7 +891,10 @@
               "destinationLabel": "往 烏溪沙站（經沙田第一城）",
               "fare": "$29.0"
             }
-          ]
+          ],
+          "departureRegion": "大嶼山",
+          "lat": 22.313827,
+          "lng": 113.937491
         },
         {
           "id": "common-c1-to-np",
@@ -822,7 +922,10 @@
               "destinationLabel": "往 柴灣方向",
               "fare": "$20.8"
             }
-          ]
+          ],
+          "departureRegion": "新界",
+          "lat": 22.388524,
+          "lng": 114.203828
         },
         {
           "id": "common-np-to-c1",
@@ -849,7 +952,10 @@
               "destinationLabel": "往 馬鞍山（烏溪沙站方向）",
               "fare": "$24.4"
             }
-          ]
+          ],
+          "departureRegion": "香港島",
+          "lat": 22.291706,
+          "lng": 114.202365
         }
       ]
     }

@@ -1,4 +1,5 @@
 import type { TabId } from '../types/dashboard'
+import { isHongKongPublicHoliday } from './calendar'
 
 const HK_TIMEZONE = 'Asia/Hong_Kong'
 
@@ -44,13 +45,13 @@ export function getHongKongDateParts(date: Date = new Date()) {
 
 /**
  * Smart default tab:
- * - Saturday or Sunday -> 'holiday'
+ * - Saturday, Sunday, or Hong Kong public holiday -> 'holiday' (常用)
  * - Weekday before 13:00 HK time -> 'commute_to_work'
  * - Weekday 13:00 or later -> 'commute_home'
  */
 export function getDefaultTabByTime(date: Date = new Date()): TabId {
   const { dayOfWeek, hour } = getHongKongDateParts(date)
-  if (dayOfWeek === 0 || dayOfWeek === 6) {
+  if (dayOfWeek === 0 || dayOfWeek === 6 || isHongKongPublicHoliday(date)) {
     return 'holiday'
   }
   return hour < 13 ? 'commute_to_work' : 'commute_home'
@@ -60,9 +61,9 @@ export function formatHongKongDate(date: Date = new Date()): {
   dateText: string
   weekdayText: string
 } {
-  const { month, day, dayOfWeek } = getHongKongDateParts(date)
+  const { year, month, day, dayOfWeek } = getHongKongDateParts(date)
   return {
-    dateText: `${month}月${day}日`,
+    dateText: `${year}年${month}月${day}日`,
     weekdayText: WEEKDAYS_TC[dayOfWeek],
   }
 }

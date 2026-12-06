@@ -260,3 +260,8 @@ export function findNearestHkoStation(lat: number, lng: number): string {
   }
   return closest.name
 }
+
+export function getHkoStationCoords(stationName: string): { lat: number; lng: number } {
+  const matched = HKO_STATIONS.find((s) => s.name === stationName) ?? HKO_STATIONS[0]
+  return { lat: matched.lat, lng: matched.lng }
+}

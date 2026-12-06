@@ -9,6 +9,7 @@ import {
   CloudLightning,
   CloudRain,
   CloudSun,
+  Droplets,
   LocateFixed,
   MapPin,
   Moon,
@@ -18,7 +19,7 @@ import {
   Wind,
 } from 'lucide-react'
 import { getHkoIconDescription } from '../services/weatherApi'
-import type { UserLocationInfo, WeatherData } from '../types/dashboard'
+import type { AirQualityTone, UserLocationInfo, WeatherData } from '../types/dashboard'
 import { getHongKongHolidayInfo, getLunarAndSolarTermInfo } from '../utils/calendar'
 import { formatHongKongDate, formatTimeWithSeconds, getHongKongDateParts } from '../utils/time'
 
@@ -104,6 +105,19 @@ function getAtmosphereClasses(iconCode: number | null, hour: number): {
     cardBg:
       'bg-gradient-to-br from-[#ffffff] via-[#f7f9fc] to-[#eff4fa] dark:from-[#151d2b] dark:via-[#131a26] dark:to-[#111722]',
     glowBg: 'bg-sky-300/18 dark:bg-sky-400/10',
+  }
+}
+
+function getAqiToneClasses(tone: AirQualityTone): string {
+  switch (tone) {
+    case 'good':
+      return 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/20'
+    case 'moderate':
+      return 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/20'
+    case 'sensitive':
+      return 'bg-orange-50 text-orange-800 ring-1 ring-orange-200/70 dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-400/20'
+    default:
+      return 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/20'
   }
 }
 
@@ -302,8 +316,8 @@ export function WeatherHeader({
           </div>
         </div>
 
-        {/* Bottom Tag Row: Lunar + Solar Term (left) & Min/Max Temp Pill (right) */}
-        <div className="relative mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/60 pt-2.5 dark:border-white/[0.07]">
+        {/* Bottom Tag Row: Lunar + Solar Term + Weather Metrics (Min/Max, Humidity, AQI) */}
+        <div className="relative mt-3 space-y-2 border-t border-slate-200/60 pt-2.5 dark:border-white/[0.07]">
           <div className="font-kai flex flex-wrap items-center gap-1.5 text-[13px] text-slate-700 dark:text-slate-200">
             {lunarInfo.lunarDateText && <span>{lunarInfo.lunarDateText}</span>}
             <span
@@ -317,11 +331,45 @@ export function WeatherHeader({
             </span>
           </div>
 
-          {weather && weather.minTemp !== null && weather.maxTemp !== null && (
-            <span className="font-tabular shrink-0 rounded-lg bg-white/75 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200/70 dark:bg-white/[0.06] dark:text-slate-300 dark:ring-white/[0.08]">
-              {weather.minTemp}° / {weather.maxTemp}°
-            </span>
-          )}
+          {weather &&
+            (weather.minTemp !== null ||
+              weather.humidity !== null ||
+              weather.airQuality !== null) && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                {weather.minTemp !== null && weather.maxTemp !== null && (
+                  <span className="font-tabular inline-flex items-center rounded-lg bg-white/75 px-2 py-0.5 font-semibold text-slate-600 ring-1 ring-slate-200/70 dark:bg-white/[0.06] dark:text-slate-300 dark:ring-white/[0.08]">
+                    {weather.minTemp}° / {weather.maxTemp}°
+                  </span>
+                )}
+
+                {weather.humidity !== null && (
+                  <span
+                    id="weather-humidity"
+                    className="font-tabular inline-flex items-center gap-1 rounded-lg bg-white/75 px-2 py-0.5 font-semibold text-slate-600 ring-1 ring-slate-200/70 dark:bg-white/[0.06] dark:text-slate-300 dark:ring-white/[0.08]"
+                  >
+                    <Droplets className="h-3 w-3 text-sky-500 dark:text-sky-400" />
+                    濕度 {weather.humidity}%
+                  </span>
+                )}
+
+                {weather.airQuality && (
+                  <span
+                    id="weather-aqi"
+                    title={
+                      weather.airQuality.pm25 !== null
+                        ? `PM2.5: ${weather.airQuality.pm25} μg/m³`
+                        : undefined
+                    }
+                    className={`font-tabular inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-semibold ${getAqiToneClasses(
+                      weather.airQuality.tone,
+                    )}`}
+                  >
+                    <Wind className="h-3 w-3 shrink-0" />
+                    AQI {weather.airQuality.aqi} {weather.airQuality.levelLabel}
+                  </span>
+                )}
+              </div>
+            )}
         </div>
 
         {/* Active HKO Weather Warnings */}

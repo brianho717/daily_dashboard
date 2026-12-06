@@ -334,7 +334,21 @@ export function App() {
     return () => media.removeEventListener('change', listener)
   }, [])
 
-  // Fetch HKO weather on mount, on dynamic station change, and every 10 minutes
+  // Coordinates for AQI (follows GPS when in auto mode inside HK, otherwise station coords)
+  const weatherCoords = useMemo<{ lat: number; lng: number } | null>(() => {
+    if (
+      settings.weatherStationMode === 'auto' &&
+      userLocation.status === 'located' &&
+      !userLocation.isOutsideHk &&
+      userLocation.lat !== null &&
+      userLocation.lng !== null
+    ) {
+      return { lat: userLocation.lat, lng: userLocation.lng }
+    }
+    return null
+  }, [settings.weatherStationMode, userLocation])
+
+  // Fetch HKO weather + AQI on mount, on station/coords change, and every 10 minutes
   useEffect(() => {
     const controller = new AbortController()
     const loadWeather = async () => {
@@ -343,6 +357,7 @@ export function App() {
           config.weather,
           controller.signal,
           preferredWeatherStation,
+          weatherCoords,
         )
         setWeather(data)
         saveCachedWeather(data)
@@ -360,7 +375,7 @@ export function App() {
       controller.abort()
       window.clearInterval(timer)
     }
-  }, [preferredWeatherStation])
+  }, [preferredWeatherStation, weatherCoords])
 
   const refreshInterval = settings.refreshIntervalSeconds
 

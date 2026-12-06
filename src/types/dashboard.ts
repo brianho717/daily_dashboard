@@ -81,6 +81,20 @@ export interface ForecastDay {
   psr: string | null
 }
 
+export type AirQualityTone =
+  | 'good'
+  | 'moderate'
+  | 'sensitive'
+  | 'unhealthy'
+  | 'very_unhealthy'
+
+export interface AirQualityData {
+  aqi: number
+  pm25: number | null
+  levelLabel: string
+  tone: AirQualityTone
+}
+
 export interface WeatherData {
   temperature: number | null
   station: string
@@ -88,6 +102,7 @@ export interface WeatherData {
   maxTemp: number | null
   iconCode: number | null
   humidity: number | null
+  airQuality: AirQualityData | null
   warnings: WeatherWarning[]
   forecast3Days: ForecastDay[]
   updateTime: string | null

@@ -1,12 +1,31 @@
 import type {
+  AirQualityData,
+  AirQualityTone,
   ForecastDay,
   WeatherConfig,
   WeatherData,
   WeatherWarning,
 } from '../types/dashboard'
+import { getHkoStationCoords } from '../utils/location'
 import { getHongKongDateParts } from '../utils/time'
 
 const HKO_BASE = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php'
+const OPEN_METEO_AQI_BASE = 'https://air-quality-api.open-meteo.com/v1/air-quality'
+
+interface OpenMeteoAqiResponse {
+  current?: {
+    us_aqi?: number
+    pm2_5?: number
+  }
+}
+
+function classifyUsAqi(aqi: number): { label: string; tone: AirQualityTone } {
+  if (aqi <= 50) return { label: '良好', tone: 'good' }
+  if (aqi <= 100) return { label: '普通', tone: 'moderate' }
+  if (aqi <= 150) return { label: '欠佳', tone: 'sensitive' }
+  if (aqi <= 200) return { label: '不健康', tone: 'unhealthy' }
+  return { label: '甚差', tone: 'very_unhealthy' }
+}
 
 interface HkoTempItem {
   place: string
@@ -59,7 +78,7 @@ function shortenWeekday(week: string | undefined): string {
   return week.replace(/^星期/, '週')
 }
 
-const WEATHER_CACHE_KEY = 'daily_dashboard_weather_cache_v1'
+const WEATHER_CACHE_KEY = 'daily_dashboard_weather_cache_v2'
 const WEATHER_CACHE_TTL_MS = 30 * 60 * 1000
 
 interface CachedWeatherEnvelope {
@@ -97,8 +116,12 @@ export async function fetchHkoWeather(
   config: WeatherConfig,
   signal?: AbortSignal,
   preferredStation?: string | null,
+  coords?: { lat: number; lng: number } | null,
 ): Promise<WeatherData> {
-  const [rhrRes, fndRes, warnRes] = await Promise.allSettled([
+  const targetStation = preferredStation || config.station
+  const aqiCoords = coords ?? getHkoStationCoords(targetStation)
+
+  const [rhrRes, fndRes, warnRes, aqiRes] = await Promise.allSettled([
     fetch(`${HKO_BASE}?dataType=rhrread&lang=tc`, { signal }).then((r) => {
       if (!r.ok) throw new Error(`HKO rhrread HTTP ${r.status}`)
       return r.json() as Promise<HkoRhrreadResponse>
@@ -111,9 +134,15 @@ export async function fetchHkoWeather(
       if (!r.ok) throw new Error(`HKO warnsum HTTP ${r.status}`)
       return r.json() as Promise<Record<string, HkoWarnItem>>
     }),
+    fetch(
+      `${OPEN_METEO_AQI_BASE}?latitude=${aqiCoords.lat}&longitude=${aqiCoords.lng}&current=us_aqi,pm2_5`,
+      { signal },
+    ).then((r) => {
+      if (!r.ok) throw new Error(`AQI HTTP ${r.status}`)
+      return r.json() as Promise<OpenMeteoAqiResponse>
+    }),
   ])
 
-  const targetStation = preferredStation || config.station
   let temperature: number | null = null
   let station = targetStation
   let iconCode: number | null = null
@@ -182,6 +211,22 @@ export async function fetchHkoWeather(
     }
   }
 
+  let airQuality: AirQualityData | null = null
+  if (aqiRes.status === 'fulfilled') {
+    const rawAqi = aqiRes.value.current?.us_aqi
+    if (typeof rawAqi === 'number' && Number.isFinite(rawAqi)) {
+      const aqi = Math.round(rawAqi)
+      const { label, tone } = classifyUsAqi(aqi)
+      const rawPm25 = aqiRes.value.current?.pm2_5
+      airQuality = {
+        aqi,
+        pm25: typeof rawPm25 === 'number' && Number.isFinite(rawPm25) ? rawPm25 : null,
+        levelLabel: label,
+        tone,
+      }
+    }
+  }
+
   return {
     temperature,
     station,
@@ -189,6 +234,7 @@ export async function fetchHkoWeather(
     maxTemp,
     iconCode,
     humidity,
+    airQuality,
     warnings,
     forecast3Days,
     updateTime,

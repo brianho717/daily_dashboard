@@ -1,0 +1,210 @@
+{
+  "appTitle": "日常通勤",
+  "refreshIntervalSeconds": 30,
+  "weather": {
+    "station": "沙田",
+    "fallbackStation": "香港天文台"
+  },
+  "tabs": [
+    {
+      "id": "commute_to_work",
+      "label": "上班",
+      "shortLabel": "上班",
+      "locations": [
+        {
+          "id": "work-lck",
+          "name": "荔枝角-長沙灣廣場",
+          "routes": [
+            {
+              "id": "work-lck-240x",
+              "company": "KMB",
+              "route": "240X",
+              "stopId": "0ABE48106C953AC9",
+              "stopName": "沙田第一城",
+              "stopCode": "ST508",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 荔枝角站（葵興站）"
+            },
+            {
+              "id": "work-lck-286c",
+              "company": "KMB",
+              "route": "286C",
+              "stopId": "0ABE48106C953AC9",
+              "stopName": "沙田第一城",
+              "stopCode": "ST508",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 深水埗站（長沙灣海達邨）"
+            }
+          ]
+        },
+        {
+          "id": "work-tpbc",
+          "name": "大埔浸信會",
+          "routes": [
+            {
+              "id": "work-tpbc-b8",
+              "company": "CTB",
+              "route": "B8",
+              "stopId": "003731",
+              "stopName": "沙田第一城（大涌橋路）",
+              "direction": "O",
+              "destinationLabel": "往 廣福道（香園圍口岸）"
+            }
+          ]
+        },
+        {
+          "id": "work-cmyk",
+          "name": "陳蒙恩幼稚園",
+          "routes": [
+            {
+              "id": "work-cmyk-61r",
+              "company": "CTB",
+              "route": "61R",
+              "stopId": "001943",
+              "stopName": "沙田第一城",
+              "direction": "O",
+              "destinationLabel": "往 觀塘方向（藍田站）"
+            }
+          ]
+        },
+        {
+          "id": "work-ycwh",
+          "name": "楊蔡慧嫻幼稚園",
+          "routes": [
+            {
+              "id": "work-ycwh-89c",
+              "company": "KMB",
+              "route": "89C",
+              "stopId": "A295FD27A4E5A7C5",
+              "stopName": "小瀝源草地滾球場",
+              "stopCode": "ST530",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 大老山隧道（觀塘）"
+            },
+            {
+              "id": "work-ycwh-89x",
+              "company": "KMB",
+              "route": "89X",
+              "stopId": "CB0585244877B9B9",
+              "stopName": "小瀝源報案中心",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 大老山隧道（觀塘）",
+              "note": "89X 不經 ST530，顯示大老山隧道前最近車站"
+            },
+            {
+              "id": "work-ycwh-85x",
+              "company": "KMB",
+              "route": "85X",
+              "stopId": "A295FD27A4E5A7C5",
+              "stopName": "小瀝源草地滾球場",
+              "stopCode": "ST530",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 大老山隧道（紅磡）"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "commute_home",
+      "label": "下班",
+      "shortLabel": "下班",
+      "locations": [
+        {
+          "id": "home-lck",
+          "name": "荔枝角",
+          "routes": [
+            {
+              "id": "home-lck-240x",
+              "company": "KMB",
+              "route": "240X",
+              "stopId": "6762DEA1B89E6354",
+              "stopName": "長沙灣長荔街",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 黃泥頭（經沙田第一城）"
+            },
+            {
+              "id": "home-lck-286c",
+              "company": "KMB",
+              "route": "286C",
+              "stopId": "01E580BD435E9301",
+              "stopName": "長沙灣長荔街",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 利安（經沙田第一城）"
+            }
+          ]
+        },
+        {
+          "id": "home-tpbc",
+          "name": "大埔浸信會",
+          "routes": [
+            {
+              "id": "home-tpbc-b8",
+              "company": "CTB",
+              "route": "B8",
+              "stopId": "002023",
+              "stopName": "寶鄉街",
+              "direction": "I",
+              "destinationLabel": "往 大圍方向（經沙田第一城）"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "holiday",
+      "label": "假日",
+      "shortLabel": "假日",
+      "locations": [
+        {
+          "id": "holiday-mk-tst",
+          "name": "旺角、尖沙咀",
+          "routes": [
+            {
+              "id": "holiday-mk-281a",
+              "company": "KMB",
+              "route": "281A",
+              "stopId": "E7133179F5800E85",
+              "stopName": "沙田第一城",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 尖沙咀方向（九龍站）"
+            },
+            {
+              "id": "holiday-mk-87d",
+              "company": "KMB",
+              "route": "87D",
+              "stopId": "E7133179F5800E85",
+              "stopName": "沙田第一城",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 尖沙咀方向（紅磡站）"
+            }
+          ]
+        },
+        {
+          "id": "holiday-liantang",
+          "name": "蓮塘口岸",
+          "routes": [
+            {
+              "id": "holiday-liantang-b8",
+              "company": "CTB",
+              "route": "B8",
+              "stopId": "003731",
+              "stopName": "沙田第一城（大涌橋路）",
+              "direction": "O",
+              "destinationLabel": "往 香園圍口岸"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

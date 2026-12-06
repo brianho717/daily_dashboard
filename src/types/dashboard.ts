@@ -1,4 +1,4 @@
-export type BusCompany = 'KMB' | 'CTB'
+export type BusCompany = 'KMB' | 'CTB' | 'NLB'
 export type BusDirection = 'O' | 'I'
 export type TabId = 'commute_to_work' | 'commute_home' | 'holiday'
 
@@ -11,6 +11,7 @@ export interface BusRouteConfig {
   stopCode?: string
   direction: BusDirection
   serviceType?: number
+  nlbRouteId?: string
   destinationLabel: string
   note?: string
 }

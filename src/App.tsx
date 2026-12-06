@@ -273,7 +273,7 @@ export function App() {
       </main>
 
       <footer className="mt-8 pt-2 text-center text-[11px] text-slate-400 dark:text-slate-600">
-        資料來源：香港天文台 · 九巴 · 城巴官方開放數據
+        資料來源：香港天文台 · 九巴 · 城巴 · 嶼巴官方開放數據
       </footer>
     </div>
   )

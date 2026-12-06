@@ -105,6 +105,54 @@
               "direction": "O",
               "serviceType": 1,
               "destinationLabel": "往 大老山隧道（紅磡）"
+            },
+            {
+              "id": "work-ycwh-88",
+              "company": "KMB",
+              "route": "88",
+              "stopId": "30D564180B68ECA8",
+              "stopName": "大老山隧道轉車站",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 中秀茂坪"
+            }
+          ]
+        },
+        {
+          "id": "work-taio",
+          "name": "大澳",
+          "routes": [
+            {
+              "id": "work-taio-240x",
+              "company": "KMB",
+              "route": "240X",
+              "stopId": "0ABE48106C953AC9",
+              "stopName": "沙田第一城",
+              "stopCode": "ST508",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 荔枝角站（葵興站）"
+            },
+            {
+              "id": "work-taio-286c",
+              "company": "KMB",
+              "route": "286C",
+              "stopId": "0ABE48106C953AC9",
+              "stopName": "沙田第一城",
+              "stopCode": "ST508",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 深水埗站（長沙灣海達邨）"
+            },
+            {
+              "id": "work-taio-nlb11",
+              "company": "NLB",
+              "route": "11",
+              "nlbRouteId": "13",
+              "stopId": "278",
+              "stopName": "東涌站巴士總站",
+              "direction": "O",
+              "destinationLabel": "往 大澳"
             }
           ]
         }
@@ -153,6 +201,82 @@
               "stopName": "寶鄉街",
               "direction": "I",
               "destinationLabel": "往 大圍方向（經沙田第一城）"
+            }
+          ]
+        },
+        {
+          "id": "home-ycwh",
+          "name": "楊蔡慧嫻幼稚園",
+          "routes": [
+            {
+              "id": "home-ycwh-88",
+              "company": "KMB",
+              "route": "88",
+              "stopId": "81783E042C83CEC3",
+              "stopName": "安達邨仁達樓",
+              "stopCode": "AN201",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 大圍站方向"
+            }
+          ]
+        },
+        {
+          "id": "home-cmyk",
+          "name": "陳蒙恩幼稚園",
+          "routes": [
+            {
+              "id": "home-cmyk-89c",
+              "company": "KMB",
+              "route": "89C",
+              "stopId": "3221A3FF8CA898FF",
+              "stopName": "觀塘駿業里",
+              "stopCode": "KT631",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 恆安方向"
+            },
+            {
+              "id": "home-cmyk-89x",
+              "company": "KMB",
+              "route": "89X",
+              "stopId": "3221A3FF8CA898FF",
+              "stopName": "觀塘駿業里",
+              "stopCode": "KT631",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 沙田站"
+            }
+          ]
+        },
+        {
+          "id": "home-taio",
+          "name": "大澳",
+          "routes": [
+            {
+              "id": "home-taio-nlb11",
+              "company": "NLB",
+              "route": "11",
+              "nlbRouteId": "14",
+              "stopId": "221",
+              "stopName": "大澳",
+              "direction": "I",
+              "destinationLabel": "往 東涌站巴士總站"
+            }
+          ]
+        },
+        {
+          "id": "home-admiralty",
+          "name": "金鐘",
+          "routes": [
+            {
+              "id": "home-admiralty-88r",
+              "company": "CTB",
+              "route": "88R",
+              "stopId": "001157",
+              "stopName": "金鐘 - 添馬街",
+              "direction": "I",
+              "destinationLabel": "往 沙田第一城"
             }
           ]
         }

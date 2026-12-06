@@ -17,6 +17,19 @@ interface RawEtaResponse {
   generated_timestamp?: string
 }
 
+interface RawNlbArrival {
+  estimatedArrivalTime?: string
+  routeVariantName?: string
+  departed?: number
+  noGPS?: number
+  generateTime?: string
+}
+
+interface RawNlbResponse {
+  estimatedArrivals?: RawNlbArrival[]
+  message?: string
+}
+
 function buildEtaUrl(route: BusRouteConfig): string {
   if (route.company === 'KMB') {
     const serviceType = route.serviceType ?? 1
@@ -24,9 +37,26 @@ function buildEtaUrl(route: BusRouteConfig): string {
       route.stopId,
     )}/${encodeURIComponent(route.route)}/${serviceType}`
   }
+  if (route.company === 'NLB') {
+    const routeId = route.nlbRouteId ?? route.route
+    return `https://rt.data.gov.hk/v2/transport/nlb/stop.php?action=estimatedArrivals&routeId=${encodeURIComponent(
+      routeId,
+    )}&stopId=${encodeURIComponent(route.stopId)}&language=zh`
+  }
   return `https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/${encodeURIComponent(
     route.stopId,
   )}/${encodeURIComponent(route.route)}`
+}
+
+function normalizeNlbTimestamp(raw: string | undefined): string | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  // NLB returns "YYYY-MM-DD HH:mm:ss" in Hong Kong time (+08:00)
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(trimmed)) {
+    return `${trimmed.replace(' ', 'T')}+08:00`
+  }
+  return trimmed
 }
 
 export async function fetchRouteEta(
@@ -41,8 +71,48 @@ export async function fetchRouteEta(
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`)
     }
-    const payload = (await res.json()) as RawEtaResponse
     const now = new Date()
+
+    if (route.company === 'NLB') {
+      const payload = (await res.json()) as RawNlbResponse
+      const items = (payload.estimatedArrivals ?? []).slice(0, 3)
+
+      const arrivals: BusEtaArrival[] =
+        items.length > 0
+          ? items.map((item, idx) => {
+              const iso = normalizeNlbTimestamp(item.estimatedArrivalTime)
+              const variant = (item.routeVariantName ?? '').trim()
+              const remark = variant || (item.noGPS === 1 ? '預定班次' : '')
+              return {
+                etaSeq: idx + 1,
+                eta: iso,
+                minutes: getMinutesUntil(iso, now),
+                clockTime: formatClockTime(iso),
+                remark,
+              }
+            })
+          : payload.message
+            ? [
+                {
+                  etaSeq: 1,
+                  eta: null,
+                  minutes: null,
+                  clockTime: null,
+                  remark: payload.message.trim(),
+                },
+              ]
+            : []
+
+      return {
+        config: route,
+        arrivals,
+        apiDestination: null,
+        dataTimestamp: normalizeNlbTimestamp(items[0]?.generateTime),
+        error: null,
+      }
+    }
+
+    const payload = (await res.json()) as RawEtaResponse
 
     const filtered = (payload.data ?? [])
       .filter((item) => {

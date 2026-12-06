@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import {
   AlertCircle,
   ChevronDown,
@@ -7,6 +6,7 @@ import {
   Footprints,
   Info,
   Navigation,
+  Zap,
 } from 'lucide-react'
 import type {
   BusEtaArrival,
@@ -19,6 +19,9 @@ interface BusRouteCardProps {
   result: BusRouteEtaResult
   loading: boolean
   index: number
+  isFastest?: boolean
+  isExpanded?: boolean
+  onToggleExpand?: () => void
   distanceMeters?: number | null
   stopLat?: number | null
   stopLng?: number | null
@@ -47,13 +50,14 @@ export function BusRouteCard({
   result,
   loading,
   index,
+  isFastest = false,
+  isExpanded = false,
+  onToggleExpand,
   distanceMeters = null,
   stopLat = null,
   stopLng = null,
   userLocation,
 }: BusRouteCardProps) {
-  const [showWalkingMap, setShowWalkingMap] = useState(false)
-
   const { config, arrivals, error } = result
   const company = config.company
   const badgeClasses =
@@ -83,7 +87,10 @@ export function BusRouteCard({
         ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
         : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
 
-  const hasStopCoords = typeof stopLat === 'number' && typeof stopLng === 'number'
+  const effectiveStopLat = config.stopLat ?? stopLat
+  const effectiveStopLng = config.stopLng ?? stopLng
+  const hasStopCoords =
+    typeof effectiveStopLat === 'number' && typeof effectiveStopLng === 'number'
   const hasUserCoords =
     userLocation?.status === 'located' &&
     typeof userLocation.lat === 'number' &&
@@ -91,20 +98,20 @@ export function BusRouteCard({
 
   const embedMapUrl = hasStopCoords
     ? hasUserCoords
-      ? `https://maps.google.com/maps?saddr=${userLocation.lat},${userLocation.lng}&daddr=${stopLat},${stopLng}&dirflg=w&hl=zh-TW&output=embed`
-      : `https://maps.google.com/maps?q=${stopLat},${stopLng}&z=17&hl=zh-TW&output=embed`
+      ? `https://maps.google.com/maps?saddr=${userLocation.lat},${userLocation.lng}&daddr=${effectiveStopLat},${effectiveStopLng}&dirflg=w&hl=zh-TW&output=embed`
+      : `https://maps.google.com/maps?q=${effectiveStopLat},${effectiveStopLng}&z=17&hl=zh-TW&output=embed`
     : null
 
   const googleMapsDirUrl = hasStopCoords
     ? hasUserCoords
-      ? `https://www.google.com/maps/dir/?api=1&origin=${userLocation.lat},${userLocation.lng}&destination=${stopLat},${stopLng}&travelmode=walking`
-      : `https://www.google.com/maps/dir/?api=1&destination=${stopLat},${stopLng}&travelmode=walking`
+      ? `https://www.google.com/maps/dir/?api=1&origin=${userLocation.lat},${userLocation.lng}&destination=${effectiveStopLat},${effectiveStopLng}&travelmode=walking`
+      : `https://www.google.com/maps/dir/?api=1&destination=${effectiveStopLat},${effectiveStopLng}&travelmode=walking`
     : null
 
   const appleMapsDirUrl = hasStopCoords
     ? hasUserCoords
-      ? `https://maps.apple.com/?saddr=${userLocation.lat},${userLocation.lng}&daddr=${stopLat},${stopLng}&dirflg=w`
-      : `https://maps.apple.com/?daddr=${stopLat},${stopLng}&dirflg=w`
+      ? `https://maps.apple.com/?saddr=${userLocation.lat},${userLocation.lng}&daddr=${effectiveStopLat},${effectiveStopLng}&dirflg=w`
+      : `https://maps.apple.com/?daddr=${effectiveStopLat},${effectiveStopLng}&dirflg=w`
     : null
 
   return (
@@ -115,8 +122,8 @@ export function BusRouteCard({
       {/* Clickable Main Card Header */}
       <button
         type="button"
-        onClick={() => hasStopCoords && setShowWalkingMap((v) => !v)}
-        aria-expanded={showWalkingMap}
+        onClick={() => hasStopCoords && onToggleExpand?.()}
+        aria-expanded={isExpanded}
         className="w-full p-4 text-left transition-colors hover:bg-slate-50/70 active:bg-slate-100/70 dark:hover:bg-slate-800/30 dark:active:bg-slate-800/50"
       >
         <div className="flex items-start justify-between gap-3">
@@ -135,24 +142,30 @@ export function BusRouteCard({
                   />
                 )}
               </div>
-              <span className="mt-1 text-[11px] font-semibold tracking-wide text-slate-400 dark:text-slate-500">
+              <span className="mt-1 text-xs font-semibold tracking-wide text-slate-400 dark:text-slate-500">
                 {operatorLabel}
               </span>
             </div>
 
-            {/* Stop Name, Fare & Direction */}
+            {/* Stop Name, Fastest, Fare & Direction */}
             <div className="min-w-0 pt-0.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <h2 className="truncate text-[15px] font-bold text-slate-900 dark:text-slate-100">
                   {config.stopName}
                 </h2>
+                {isFastest && (
+                  <span className="inline-flex items-center gap-0.5 rounded-md bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
+                    <Zap className="h-2.5 w-2.5" />
+                    最快
+                  </span>
+                )}
                 {config.stopCode && (
-                  <span className="font-tabular rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                  <span className="font-tabular rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     {config.stopCode}
                   </span>
                 )}
                 {config.fare && (
-                  <span className="font-tabular rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  <span className="font-tabular rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                     {config.fare}
                   </span>
                 )}
@@ -161,7 +174,7 @@ export function BusRouteCard({
                 {config.destinationLabel}
               </p>
               {config.note && (
-                <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500">
+                <p className="mt-1 inline-flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
                   <Info className="h-3 w-3 shrink-0" />
                   <span>{config.note}</span>
                 </p>
@@ -219,7 +232,7 @@ export function BusRouteCard({
                   <span>暫無班次</span>
                 </span>
                 {remarkOnly && (
-                  <p className="mt-1 max-w-[140px] text-[11px] text-slate-400 dark:text-slate-500">
+                  <p className="mt-1 max-w-[140px] text-xs text-slate-400 dark:text-slate-500">
                     {remarkOnly}
                   </p>
                 )}
@@ -256,7 +269,7 @@ export function BusRouteCard({
                       key={item.etaSeq}
                       className="font-tabular inline-flex items-baseline gap-1 text-slate-700 dark:text-slate-300"
                     >
-                      <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                      <span className="text-xs text-slate-400 dark:text-slate-500">
                         #{idx + 2}
                       </span>
                       <span className="font-bold">
@@ -272,19 +285,19 @@ export function BusRouteCard({
                 })}
               </>
             ) : (
-              <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              <span className="text-xs text-slate-400 dark:text-slate-500">
                 點擊查看步行前往車站路線
               </span>
             )}
           </div>
 
           {hasStopCoords && (
-            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-sky-600 dark:text-sky-400">
+            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400">
               <Navigation className="h-3 w-3" />
-              <span>{showWalkingMap ? '收起路線' : '步行路線'}</span>
+              <span>{isExpanded ? '收起路線' : '步行路線'}</span>
               <ChevronDown
                 className={`h-3.5 w-3.5 transition-transform ${
-                  showWalkingMap ? 'rotate-180' : ''
+                  isExpanded ? 'rotate-180' : ''
                 }`}
               />
             </span>
@@ -293,7 +306,7 @@ export function BusRouteCard({
       </button>
 
       {/* Expandable Walking Directions Drawer */}
-      {showWalkingMap && embedMapUrl && (
+      {isExpanded && embedMapUrl && (
         <div className="border-t border-slate-100 bg-slate-50/70 px-4 pt-3 pb-4 dark:border-slate-800/90 dark:bg-slate-900/50">
           <div className="mb-2 flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">

@@ -59,9 +59,44 @@ function shortenWeekday(week: string | undefined): string {
   return week.replace(/^星期/, '週')
 }
 
+const WEATHER_CACHE_KEY = 'daily_dashboard_weather_cache_v1'
+const WEATHER_CACHE_TTL_MS = 30 * 60 * 1000
+
+interface CachedWeatherEnvelope {
+  savedAt: number
+  data: WeatherData
+}
+
+export function loadCachedWeather(): WeatherData | null {
+  try {
+    const raw = localStorage.getItem(WEATHER_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as CachedWeatherEnvelope
+    if (!parsed?.data || typeof parsed.savedAt !== 'number') return null
+    if (Date.now() - parsed.savedAt > WEATHER_CACHE_TTL_MS) return null
+    if (!Array.isArray(parsed.data.forecast3Days)) return null
+    return parsed.data
+  } catch {
+    return null
+  }
+}
+
+export function saveCachedWeather(data: WeatherData): void {
+  try {
+    const payload: CachedWeatherEnvelope = {
+      savedAt: Date.now(),
+      data,
+    }
+    localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(payload))
+  } catch {
+    // ignore quota errors
+  }
+}
+
 export async function fetchHkoWeather(
   config: WeatherConfig,
   signal?: AbortSignal,
+  preferredStation?: string | null,
 ): Promise<WeatherData> {
   const [rhrRes, fndRes, warnRes] = await Promise.allSettled([
     fetch(`${HKO_BASE}?dataType=rhrread&lang=tc`, { signal }).then((r) => {
@@ -78,8 +113,9 @@ export async function fetchHkoWeather(
     }),
   ])
 
+  const targetStation = preferredStation || config.station
   let temperature: number | null = null
-  let station = config.station
+  let station = targetStation
   let iconCode: number | null = null
   let humidity: number | null = null
   let updateTime: string | null = null
@@ -88,6 +124,7 @@ export async function fetchHkoWeather(
     const rhr = rhrRes.value
     const temps = rhr.temperature?.data ?? []
     const matched =
+      temps.find((t) => t.place === targetStation) ??
       temps.find((t) => t.place === config.station) ??
       temps.find((t) => t.place === config.fallbackStation) ??
       temps[0]

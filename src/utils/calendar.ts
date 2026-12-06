@@ -153,34 +153,96 @@ function getSolarTermDateInYear(
   }
 }
 
-const LUNAR_DAYS = [
+const LUNAR_MONTHS_TC = [
+  '',
+  '正月',
+  '二月',
+  '三月',
+  '四月',
+  '五月',
+  '六月',
+  '七月',
+  '八月',
+  '九月',
+  '十月',
+  '十一月',
+  '十二月',
+]
+
+const LUNAR_DAYS_TC = [
   '', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
   '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
   '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十',
 ]
 
+const EN_MONTH_TO_NUM: Record<string, number> = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+  first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6,
+  seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12,
+}
+
+function parseLunarMonthToTc(rawMonth: string): string {
+  const trimmed = rawMonth.trim()
+  if (!trimmed) return ''
+
+  const isLeap = /閏|闰|bis|leap/i.test(trimmed)
+
+  // Match explicit digits (e.g. "10", "10月", "Mo10", "6bis")
+  const digitMatch = trimmed.match(/(\d{1,2})/)
+  if (digitMatch) {
+    const num = Number(digitMatch[1])
+    if (num >= 1 && num <= 12) {
+      return `${isLeap ? '閏' : ''}${LUNAR_MONTHS_TC[num]}`
+    }
+  }
+
+  // Match Chinese month words (e.g. "正月", "冬月", "臘月", "十月", "閏六月")
+  const cleanedZh = trimmed.replace(/[閏闰月]/g, '')
+  const zhMap: Record<string, number> = {
+    正: 1, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6,
+    七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 冬: 11, 十二: 12, 臘: 12, 腊: 12,
+  }
+  if (zhMap[cleanedZh]) {
+    return `${isLeap ? '閏' : ''}${LUNAR_MONTHS_TC[zhMap[cleanedZh]]}`
+  }
+
+  // Fallback for English month strings on non-Chinese OS locales
+  const lower = trimmed.toLowerCase()
+  for (const [k, num] of Object.entries(EN_MONTH_TO_NUM)) {
+    if (lower.includes(k)) {
+      return `${isLeap ? '閏' : ''}${LUNAR_MONTHS_TC[num]}`
+    }
+  }
+
+  return ''
+}
+
 function formatLunarDateTc(date: Date): string {
   try {
     const parts = new Intl.DateTimeFormat('zh-Hant-HK-u-ca-chinese', {
       timeZone: 'Asia/Hong_Kong',
-      month: 'long',
+      month: 'numeric',
       day: 'numeric',
     }).formatToParts(date)
 
-    let monthText = ''
-    let dayNum = 0
+    let rawMonth = ''
+    let rawDay = ''
     for (const p of parts) {
-      if (p.type === 'month') monthText = p.value
-      if (p.type === 'day') dayNum = Number(p.value)
+      if (p.type === 'month') rawMonth = p.value
+      if (p.type === 'day') rawDay = p.value
     }
 
-    // Normalize e.g. "十一月" -> "冬月" or keep "十一月", "正月"
-    const dayText = LUNAR_DAYS[dayNum] || `${dayNum}日`
+    const monthText = parseLunarMonthToTc(rawMonth)
+    const dayMatch = rawDay.match(/(\d{1,2})/)
+    const dayNum = dayMatch ? Number(dayMatch[1]) : 0
+    const dayText = dayNum >= 1 && dayNum <= 30 ? LUNAR_DAYS_TC[dayNum] : ''
+
     if (monthText && dayText) {
       return `農曆${monthText}${dayText}`
     }
   } catch {
-    // fallback below
+    // ignore
   }
   return ''
 }

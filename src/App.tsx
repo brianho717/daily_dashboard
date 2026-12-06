@@ -6,7 +6,11 @@ import { RefreshBar } from './components/RefreshBar'
 import { TabBar } from './components/TabBar'
 import { WeatherHeader } from './components/WeatherHeader'
 import { fetchLocationEtas } from './services/busApi'
-import { fetchHkoWeather } from './services/weatherApi'
+import {
+  fetchHkoWeather,
+  loadCachedWeather,
+  saveCachedWeather,
+} from './services/weatherApi'
 import type {
   BusRouteEtaResult,
   DashboardConfig,
@@ -19,6 +23,7 @@ import type {
 } from './types/dashboard'
 import {
   classifyHongKongLocation,
+  findNearestHkoStation,
   getNearbySuggestions,
   haversineDistanceMeters,
 } from './utils/location'
@@ -60,6 +65,12 @@ function getInitialRegions(
   return regions
 }
 
+function getSoonestMinutes(result: BusRouteEtaResult): number {
+  if (result.error) return Number.POSITIVE_INFINITY
+  const firstValid = result.arrivals.find((a) => a.eta !== null && a.minutes !== null)
+  return firstValid?.minutes ?? Number.POSITIVE_INFINITY
+}
+
 export function App() {
   const [isDark, setIsDark] = useState<boolean>(() =>
     document.documentElement.classList.contains('dark'),
@@ -73,7 +84,10 @@ export function App() {
   )
 
   const [userLocation, setUserLocation] = useState<UserLocationInfo>(() => ({
-    status: typeof navigator !== 'undefined' && 'geolocation' in navigator ? 'locating' : 'unavailable',
+    status:
+      typeof navigator !== 'undefined' && 'geolocation' in navigator
+        ? 'locating'
+        : 'unavailable',
     lat: null,
     lng: null,
     region: null,
@@ -81,8 +95,11 @@ export function App() {
   }))
   const manuallyPickedTabsRef = useRef<Set<TabId>>(new Set())
 
-  const [weather, setWeather] = useState<WeatherData | null>(null)
-  const [weatherLoading, setWeatherLoading] = useState<boolean>(true)
+  // Instant stale-while-revalidate weather from localStorage cache
+  const [weather, setWeather] = useState<WeatherData | null>(() => loadCachedWeather())
+  const [weatherLoading, setWeatherLoading] = useState<boolean>(
+    () => loadCachedWeather() === null,
+  )
 
   const [etaResults, setEtaResults] = useState<BusRouteEtaResult[]>([])
   const [etaLocationId, setEtaLocationId] = useState<string>('')
@@ -90,6 +107,7 @@ export function App() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [secondsLeft, setSecondsLeft] = useState<number>(config.refreshIntervalSeconds)
   const [refreshTick, setRefreshTick] = useState<number>(0)
+  const [expandedRouteId, setExpandedRouteId] = useState<string | null>(null)
 
   const activeTab = useMemo(
     () => config.tabs.find((t) => t.id === activeTabId) ?? config.tabs[0],
@@ -107,6 +125,19 @@ export function App() {
     const locId = selectedLocations[activeTab.id]
     return activeTab.locations.find((l) => l.id === locId) ?? activeTab.locations[0]
   }, [activeTab, selectedLocations])
+
+  // Dynamic HKO weather station nearest to user GPS (falls back to config default '沙田')
+  const preferredWeatherStation = useMemo<string | null>(() => {
+    if (
+      userLocation.status === 'located' &&
+      !userLocation.isOutsideHk &&
+      userLocation.lat !== null &&
+      userLocation.lng !== null
+    ) {
+      return findNearestHkoStation(userLocation.lat, userLocation.lng)
+    }
+    return null
+  }, [userLocation])
 
   // Compute nearest route suggestions for any region-enabled tab (下班 & 常用) when GPS is available
   const nearbySuggestions = useMemo<NearbySuggestion[]>(() => {
@@ -151,7 +182,6 @@ export function App() {
           isOutsideHk: classified.isOutsideHk,
         })
 
-        // Auto-select closest departure region & nearest route for each region-enabled tab (下班 & 常用)
         const regionUpdates: Partial<Record<TabId, DepartureRegion>> = {}
         const locationUpdates: Partial<Record<TabId, string>> = {}
 
@@ -202,20 +232,29 @@ export function App() {
     return () => window.clearTimeout(timer)
   }, [locateUser])
 
-  // Derive placeholder cards immediately when switching locations
-  const displayedResults = useMemo<BusRouteEtaResult[]>(() => {
+  // Derive placeholder cards & auto-sort loaded results by soonest arrival time
+  const sortedResults = useMemo<BusRouteEtaResult[]>(() => {
     if (!activeLocation) return []
-    if (etaLocationId === activeLocation.id && etaResults.length > 0) {
-      return etaResults
+    if (etaLocationId !== activeLocation.id || etaResults.length === 0) {
+      return activeLocation.routes.map((route) => ({
+        config: route,
+        arrivals: [],
+        apiDestination: null,
+        dataTimestamp: null,
+        error: null,
+      }))
     }
-    return activeLocation.routes.map((route) => ({
-      config: route,
-      arrivals: [],
-      apiDestination: null,
-      dataTimestamp: null,
-      error: null,
-    }))
+    return etaResults
+      .slice()
+      .sort((a, b) => getSoonestMinutes(a) - getSoonestMinutes(b))
   }, [activeLocation, etaLocationId, etaResults])
+
+  // Highlight fastest route when there are >= 2 routes with valid upcoming ETAs
+  const fastestRouteId = useMemo<string | null>(() => {
+    const withEta = sortedResults.filter((r) => Number.isFinite(getSoonestMinutes(r)))
+    if (withEta.length < 2) return null
+    return withEta[0].config.id
+  }, [sortedResults])
 
   // Toggle theme & persist
   const handleToggleTheme = useCallback(() => {
@@ -248,13 +287,18 @@ export function App() {
     return () => media.removeEventListener('change', listener)
   }, [])
 
-  // Fetch HKO weather on mount and every 10 minutes
+  // Fetch HKO weather on mount, on dynamic station change, and every 10 minutes
   useEffect(() => {
     const controller = new AbortController()
     const loadWeather = async () => {
       try {
-        const data = await fetchHkoWeather(config.weather, controller.signal)
+        const data = await fetchHkoWeather(
+          config.weather,
+          controller.signal,
+          preferredWeatherStation,
+        )
         setWeather(data)
+        saveCachedWeather(data)
       } catch (err) {
         if (!(err instanceof DOMException && err.name === 'AbortError')) {
           console.error('Failed to fetch HKO weather:', err)
@@ -269,7 +313,7 @@ export function App() {
       controller.abort()
       window.clearInterval(timer)
     }
-  }, [])
+  }, [preferredWeatherStation])
 
   const triggerRefresh = useCallback(() => {
     setEtaLoading(true)
@@ -338,6 +382,7 @@ export function App() {
 
   const handleSelectTab = useCallback((tabId: TabId) => {
     setActiveTabId(tabId)
+    setExpandedRouteId(null)
     setEtaLoading(true)
     setSecondsLeft(config.refreshIntervalSeconds)
   }, [])
@@ -347,6 +392,7 @@ export function App() {
       if (showRegions) {
         manuallyPickedTabsRef.current.add(activeTab.id)
       }
+      setExpandedRouteId(null)
       setSelectedLocations((prev) => {
         const next = { ...prev, [activeTab.id]: locationId }
         try {
@@ -367,7 +413,6 @@ export function App() {
       manuallyPickedTabsRef.current.add(activeTab.id)
       setActiveRegions((prev) => ({ ...prev, [activeTab.id]: region }))
 
-      // Pick the closest (or first) location in the newly selected region
       const regionLocations = activeTab.locations.filter(
         (loc) => loc.departureRegion === region,
       )
@@ -410,24 +455,29 @@ export function App() {
     [activeTab.id, handleSelectLocation],
   )
 
-  const activeLocationDistanceMeters = useMemo<number | null>(() => {
-    if (
-      userLocation.status !== 'located' ||
-      userLocation.lat === null ||
-      userLocation.lng === null ||
-      !activeLocation ||
-      typeof activeLocation.lat !== 'number' ||
-      typeof activeLocation.lng !== 'number'
-    ) {
-      return null
-    }
-    return haversineDistanceMeters(
-      userLocation.lat,
-      userLocation.lng,
-      activeLocation.lat,
-      activeLocation.lng,
-    )
-  }, [activeLocation, userLocation])
+  const getRouteDistanceMeters = useCallback(
+    (result: BusRouteEtaResult): number | null => {
+      if (
+        userLocation.status !== 'located' ||
+        userLocation.lat === null ||
+        userLocation.lng === null
+      ) {
+        return null
+      }
+      const stopLat = result.config.stopLat ?? activeLocation?.lat
+      const stopLng = result.config.stopLng ?? activeLocation?.lng
+      if (typeof stopLat !== 'number' || typeof stopLng !== 'number') {
+        return null
+      }
+      return haversineDistanceMeters(
+        userLocation.lat,
+        userLocation.lng,
+        stopLat,
+        stopLng,
+      )
+    },
+    [activeLocation, userLocation],
+  )
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-[calc(env(safe-area-inset-bottom)+24px)]">
@@ -472,13 +522,20 @@ export function App() {
           aria-label={`${activeTab.label} - ${activeLocation?.name ?? ''} 巴士到站時間`}
           className="space-y-3"
         >
-          {displayedResults.map((result, idx) => (
+          {sortedResults.map((result, idx) => (
             <BusRouteCard
               key={result.config.id}
               result={result}
               loading={etaLoading}
               index={idx}
-              distanceMeters={activeLocationDistanceMeters}
+              isFastest={result.config.id === fastestRouteId}
+              isExpanded={expandedRouteId === result.config.id}
+              onToggleExpand={() =>
+                setExpandedRouteId((prev) =>
+                  prev === result.config.id ? null : result.config.id,
+                )
+              }
+              distanceMeters={getRouteDistanceMeters(result)}
               stopLat={activeLocation?.lat ?? null}
               stopLng={activeLocation?.lng ?? null}
               userLocation={userLocation}
@@ -487,7 +544,7 @@ export function App() {
         </section>
       </main>
 
-      <footer className="mt-8 pt-2 text-center text-[11px] text-slate-400 dark:text-slate-600">
+      <footer className="mt-8 pt-2 text-center text-xs text-slate-400 dark:text-slate-600">
         資料來源：香港天文台 · 九巴 · 城巴 · 嶼巴官方開放數據
       </footer>
     </div>

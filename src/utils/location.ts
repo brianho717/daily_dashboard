@@ -186,3 +186,52 @@ export function evaluateCatchability(
     label: '較難趕上近期班次',
   }
 }
+
+interface HkoStationCoord {
+  name: string
+  lat: number
+  lng: number
+}
+
+// Official Hong Kong Observatory rhrread temperature stations
+const HKO_STATIONS: HkoStationCoord[] = [
+  { name: '香港天文台', lat: 22.3019, lng: 114.1742 },
+  { name: '京士柏', lat: 22.3119, lng: 114.1728 },
+  { name: '香港公園', lat: 22.2783, lng: 114.1622 },
+  { name: '跑馬地', lat: 22.2706, lng: 114.1836 },
+  { name: '筲箕灣', lat: 22.2817, lng: 114.2361 },
+  { name: '黃竹坑', lat: 22.2478, lng: 114.1736 },
+  { name: '赤柱', lat: 22.2142, lng: 114.2186 },
+  { name: '深水埗', lat: 22.3358, lng: 114.1369 },
+  { name: '觀塘', lat: 22.3186, lng: 114.2247 },
+  { name: '九龍城', lat: 22.335, lng: 114.1847 },
+  { name: '黃大仙', lat: 22.3394, lng: 114.2053 },
+  { name: '啟德跑道公園', lat: 22.3097, lng: 114.2169 },
+  { name: '沙田', lat: 22.4025, lng: 114.21 },
+  { name: '大埔', lat: 22.4461, lng: 114.1789 },
+  { name: '大美督', lat: 22.4753, lng: 114.2375 },
+  { name: '荃灣城門谷', lat: 22.3756, lng: 114.1267 },
+  { name: '荃灣可觀', lat: 22.3836, lng: 114.1078 },
+  { name: '青衣', lat: 22.3442, lng: 114.11 },
+  { name: '將軍澳', lat: 22.3158, lng: 114.2556 },
+  { name: '西貢', lat: 22.3756, lng: 114.2744 },
+  { name: '屯門', lat: 22.3858, lng: 113.9642 },
+  { name: '元朗公園', lat: 22.4408, lng: 114.0183 },
+  { name: '流浮山', lat: 22.4689, lng: 113.9836 },
+  { name: '石崗', lat: 22.4361, lng: 114.0847 },
+  { name: '打鼓嶺', lat: 22.5286, lng: 114.1567 },
+  { name: '赤鱲角', lat: 22.3094, lng: 113.9219 },
+]
+
+export function findNearestHkoStation(lat: number, lng: number): string {
+  let closest = HKO_STATIONS[0]
+  let minDist = Number.POSITIVE_INFINITY
+  for (const st of HKO_STATIONS) {
+    const d = haversineDistanceMeters(lat, lng, st.lat, st.lng)
+    if (d < minDist) {
+      minDist = d
+      closest = st
+    }
+  }
+  return closest.name
+}

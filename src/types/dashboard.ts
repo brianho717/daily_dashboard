@@ -15,6 +15,8 @@ export interface BusRouteConfig {
   nlbRouteId?: string
   destinationLabel: string
   fare?: string
+  stopLat?: number
+  stopLng?: number
   note?: string
 }
 

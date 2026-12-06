@@ -33,6 +33,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.font-kai {
+  font-family: 'Kaiti TC', 'BiauKai', 'DFKai-SB', 'STKaiti', 'KaiTi', 'Noto Sans TC', serif;
+}
+
 .scrollbar-none {
   -ms-overflow-style: none;
   scrollbar-width: none;

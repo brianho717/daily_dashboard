@@ -157,7 +157,7 @@ export function LocationSelector({
             id="nearby-suggestions"
             className="rounded-2xl bg-sky-50/90 px-3 py-2.5 dark:bg-sky-500/10"
           >
-            <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300">
               <Sparkles className="h-3.5 w-3.5 shrink-0" />
               <span>
                 {userLocation.isOutsideHk

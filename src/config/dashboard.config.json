@@ -593,6 +593,89 @@
               "destinationLabel": "往 大圍站方向（經沙田第一城）"
             }
           ]
+        },
+        {
+          "id": "common-c1-to-airport",
+          "name": "沙田第一城>機場",
+          "routes": [
+            {
+              "id": "common-c1-airport-a41p",
+              "company": "KMB",
+              "route": "A41P",
+              "stopId": "E757600B79B0B2AC",
+              "stopName": "沙田第一城",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 機場（地面運輸中心）"
+            }
+          ]
+        },
+        {
+          "id": "common-airport-to-c1",
+          "name": "機場>沙田第一城",
+          "routes": [
+            {
+              "id": "common-airport-c1-a41p",
+              "company": "KMB",
+              "route": "A41P",
+              "stopId": "D23DB06513E5F202",
+              "stopName": "機場地面運輸中心",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 烏溪沙站（經沙田第一城）"
+            }
+          ]
+        },
+        {
+          "id": "common-c1-to-np",
+          "name": "沙田第一城>北角",
+          "routes": [
+            {
+              "id": "common-c1-np-680",
+              "company": "KMB",
+              "route": "680",
+              "stopId": "A295FD27A4E5A7C5",
+              "stopName": "小瀝源草地滾球場",
+              "stopCode": "ST530",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 金鐘方向（九巴／城巴聯營）"
+            },
+            {
+              "id": "common-c1-np-682",
+              "company": "CTB",
+              "route": "682",
+              "stopId": "003080",
+              "stopName": "小瀝源路草地滾球場",
+              "direction": "I",
+              "destinationLabel": "往 柴灣方向"
+            }
+          ]
+        },
+        {
+          "id": "common-np-to-c1",
+          "name": "北角>沙田第一城",
+          "routes": [
+            {
+              "id": "common-np-c1-680",
+              "company": "KMB",
+              "route": "680",
+              "stopId": "9DE043DB23CEDAA8",
+              "stopName": "港運城",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 馬鞍山（利安）方向（九巴／城巴聯營）"
+            },
+            {
+              "id": "common-np-c1-682",
+              "company": "CTB",
+              "route": "682",
+              "stopId": "001323",
+              "stopName": "電照街",
+              "direction": "O",
+              "destinationLabel": "往 馬鞍山（烏溪沙站方向）"
+            }
+          ]
         }
       ]
     }

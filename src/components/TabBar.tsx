@@ -1,4 +1,4 @@
-import { Briefcase, Home, Sun } from 'lucide-react'
+import { Briefcase, Home, Star } from 'lucide-react'
 import type { TabConfig, TabId } from '../types/dashboard'
 
 interface TabBarProps {
@@ -13,7 +13,7 @@ function TabIcon({ id, active }: { id: TabId; active: boolean }) {
   }`
   if (id === 'commute_to_work') return <Briefcase className={cls} />
   if (id === 'commute_home') return <Home className={cls} />
-  return <Sun className={cls} />
+  return <Star className={cls} />
 }
 
 export function TabBar({ tabs, activeTabId, onSelectTab }: TabBarProps) {

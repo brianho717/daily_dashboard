@@ -13,7 +13,7 @@
       "locations": [
         {
           "id": "work-lck",
-          "name": "荔枝角-長沙灣廣場",
+          "name": "沙田第一城>荔枝角-長沙灣廣場",
           "routes": [
             {
               "id": "work-lck-240x",
@@ -41,7 +41,7 @@
         },
         {
           "id": "work-tpbc",
-          "name": "大埔浸信會",
+          "name": "沙田第一城>大埔浸信會",
           "routes": [
             {
               "id": "work-tpbc-b8",
@@ -56,7 +56,7 @@
         },
         {
           "id": "work-cmyk",
-          "name": "陳蒙恩幼稚園",
+          "name": "沙田第一城>陳蒙恩幼稚園",
           "routes": [
             {
               "id": "work-cmyk-61r",
@@ -71,7 +71,7 @@
         },
         {
           "id": "work-ycwh",
-          "name": "楊蔡慧嫻幼稚園",
+          "name": "沙田第一城>楊蔡慧嫻幼稚園",
           "routes": [
             {
               "id": "work-ycwh-89c",
@@ -105,9 +105,15 @@
               "direction": "O",
               "serviceType": 1,
               "destinationLabel": "往 大老山隧道（紅磡）"
-            },
+            }
+          ]
+        },
+        {
+          "id": "work-tates-ycwh",
+          "name": "大老山隧道>楊蔡慧嫻幼稚園",
+          "routes": [
             {
-              "id": "work-ycwh-88",
+              "id": "work-tates-ycwh-88",
               "company": "KMB",
               "route": "88",
               "stopId": "30D564180B68ECA8",
@@ -120,7 +126,7 @@
         },
         {
           "id": "work-taio",
-          "name": "大澳",
+          "name": "沙田第一城>大澳",
           "routes": [
             {
               "id": "work-taio-240x",
@@ -143,9 +149,15 @@
               "direction": "O",
               "serviceType": 1,
               "destinationLabel": "往 深水埗站（長沙灣海達邨）"
-            },
+            }
+          ]
+        },
+        {
+          "id": "work-tc-taio",
+          "name": "東涌>大澳",
+          "routes": [
             {
-              "id": "work-taio-nlb11",
+              "id": "work-tc-taio-nlb11",
               "company": "NLB",
               "route": "11",
               "nlbRouteId": "13",
@@ -165,7 +177,7 @@
       "locations": [
         {
           "id": "home-lck",
-          "name": "荔枝角",
+          "name": "荔枝角>沙田第一城",
           "routes": [
             {
               "id": "home-lck-240x",
@@ -191,7 +203,7 @@
         },
         {
           "id": "home-tpbc",
-          "name": "大埔浸信會",
+          "name": "大埔浸信會>沙田第一城",
           "routes": [
             {
               "id": "home-tpbc-b8",
@@ -223,7 +235,7 @@
         },
         {
           "id": "home-cmyk",
-          "name": "陳蒙恩幼稚園",
+          "name": "陳蒙恩幼稚園>沙田第一城",
           "routes": [
             {
               "id": "home-cmyk-89c",
@@ -251,7 +263,7 @@
         },
         {
           "id": "home-taio",
-          "name": "大澳",
+          "name": "大澳>東涌",
           "routes": [
             {
               "id": "home-taio-nlb11",
@@ -267,7 +279,7 @@
         },
         {
           "id": "home-admiralty",
-          "name": "金鐘",
+          "name": "金鐘>沙田第一城",
           "routes": [
             {
               "id": "home-admiralty-88r",
@@ -284,15 +296,127 @@
     },
     {
       "id": "holiday",
-      "label": "假日",
-      "shortLabel": "假日",
+      "label": "常用",
+      "shortLabel": "常用",
       "locations": [
         {
-          "id": "holiday-mk-tst",
-          "name": "旺角、尖沙咀",
+          "id": "common-st-to-c1",
+          "name": "沙田站>沙田第一城",
           "routes": [
             {
-              "id": "holiday-mk-281a",
+              "id": "common-st-c1-49x",
+              "company": "KMB",
+              "route": "49X",
+              "stopId": "582E6E50ED66EB11",
+              "stopName": "沙田市中心總站",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 廣源方向（經置富第一城）"
+            },
+            {
+              "id": "common-st-c1-80k",
+              "company": "KMB",
+              "route": "80K",
+              "stopId": "5E63913862E61D96",
+              "stopName": "沙田市中心總站",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 愉翠苑方向（經置富第一城）"
+            },
+            {
+              "id": "common-st-c1-86",
+              "company": "KMB",
+              "route": "86",
+              "stopId": "5E63913862E61D96",
+              "stopName": "沙田市中心總站",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 黃泥頭方向（經置富第一城）"
+            },
+            {
+              "id": "common-st-c1-83k",
+              "company": "KMB",
+              "route": "83K",
+              "stopId": "582E6E50ED66EB11",
+              "stopName": "沙田市中心總站",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 沙田第一城／黃泥頭方向"
+            },
+            {
+              "id": "common-st-c1-284",
+              "company": "KMB",
+              "route": "284",
+              "stopId": "6FE6F7EBD604054A",
+              "stopName": "沙田市中心總站",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 濱景花園（經沙田第一城）"
+            }
+          ]
+        },
+        {
+          "id": "common-c1-to-st",
+          "name": "沙田第一城>沙田站",
+          "routes": [
+            {
+              "id": "common-c1-st-49x",
+              "company": "KMB",
+              "route": "49X",
+              "stopId": "45AB0EC4F195CA7A",
+              "stopName": "沙田第一城",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 沙田市中心（青衣碼頭方向）"
+            },
+            {
+              "id": "common-c1-st-80k",
+              "company": "KMB",
+              "route": "80K",
+              "stopId": "6AE1163C3BD93D0E",
+              "stopName": "沙田第一城",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 沙田市中心（新翠方向）"
+            },
+            {
+              "id": "common-c1-st-86",
+              "company": "KMB",
+              "route": "86",
+              "stopId": "0ABE48106C953AC9",
+              "stopName": "沙田第一城",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 沙田市中心（美孚方向）"
+            },
+            {
+              "id": "common-c1-st-83k",
+              "company": "KMB",
+              "route": "83K",
+              "stopId": "6AE1163C3BD93D0E",
+              "stopName": "沙田第一城",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 沙田市中心"
+            },
+            {
+              "id": "common-c1-st-89x",
+              "company": "KMB",
+              "route": "89X",
+              "stopId": "6AE1163C3BD93D0E",
+              "stopName": "沙田第一城",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 沙田站"
+            }
+          ]
+        },
+        {
+          "id": "common-c1-to-mktst",
+          "name": "沙田第一城>旺角,尖沙咀",
+          "routes": [
+            {
+              "id": "common-c1-mktst-281a",
               "company": "KMB",
               "route": "281A",
               "stopId": "E7133179F5800E85",
@@ -302,7 +426,7 @@
               "destinationLabel": "往 尖沙咀方向（九龍站）"
             },
             {
-              "id": "holiday-mk-87d",
+              "id": "common-c1-mktst-87d",
               "company": "KMB",
               "route": "87D",
               "stopId": "E7133179F5800E85",
@@ -314,17 +438,159 @@
           ]
         },
         {
-          "id": "holiday-liantang",
-          "name": "蓮塘口岸",
+          "id": "common-mktst-to-c1",
+          "name": "旺角,尖沙咀>沙田第一城",
           "routes": [
             {
-              "id": "holiday-liantang-b8",
+              "id": "common-mktst-c1-281a",
+              "company": "KMB",
+              "route": "281A",
+              "stopId": "4A38244491180BF7",
+              "stopName": "尖沙咀轉車站 - 海防道",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 廣源方向（經第一城）"
+            },
+            {
+              "id": "common-mktst-c1-87d",
+              "company": "KMB",
+              "route": "87D",
+              "stopId": "4A38244491180BF7",
+              "stopName": "尖沙咀轉車站 - 海防道",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 錦英苑方向（經沙田第一城）"
+            }
+          ]
+        },
+        {
+          "id": "common-c1-to-tw",
+          "name": "沙田第一城>荃灣",
+          "routes": [
+            {
+              "id": "common-c1-tw-43x",
+              "company": "KMB",
+              "route": "43X",
+              "stopId": "45AB0EC4F195CA7A",
+              "stopName": "沙田第一城",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 荃灣西站"
+            },
+            {
+              "id": "common-c1-tw-49x",
+              "company": "KMB",
+              "route": "49X",
+              "stopId": "45AB0EC4F195CA7A",
+              "stopName": "沙田第一城",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 青衣方向（經荃灣）"
+            }
+          ]
+        },
+        {
+          "id": "common-c1-to-smt",
+          "name": "沙田第一城>城門隧道",
+          "routes": [
+            {
+              "id": "common-c1-smt-40x",
+              "company": "KMB",
+              "route": "40X",
+              "stopId": "45AB0EC4F195CA7A",
+              "stopName": "沙田第一城",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 城門隧道（葵涌邨方向）"
+            }
+          ]
+        },
+        {
+          "id": "common-tw-to-c1",
+          "name": "荃灣>沙田第一城",
+          "routes": [
+            {
+              "id": "common-tw-c1-43x",
+              "company": "KMB",
+              "route": "43X",
+              "stopId": "D213B1E60E14A62E",
+              "stopName": "荃灣西站巴士總站",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 耀安（經沙田第一城）"
+            },
+            {
+              "id": "common-tw-c1-49x",
+              "company": "KMB",
+              "route": "49X",
+              "stopId": "132584D5CB2235BC",
+              "stopName": "楊屋道街市",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 廣源（經置富第一城）"
+            }
+          ]
+        },
+        {
+          "id": "common-smt-to-kf",
+          "name": "城門隧道>葵芳",
+          "routes": [
+            {
+              "id": "common-smt-kf-47a",
+              "company": "KMB",
+              "route": "47A",
+              "stopId": "32F5F33FA68B77D6",
+              "stopName": "城門隧道轉車站",
+              "direction": "O",
+              "serviceType": 1,
+              "destinationLabel": "往 葵芳(南)"
+            }
+          ]
+        },
+        {
+          "id": "common-kf-to-smt",
+          "name": "葵芳>城門隧道",
+          "routes": [
+            {
+              "id": "common-kf-smt-47a",
+              "company": "KMB",
+              "route": "47A",
+              "stopId": "7EA4C557505395EF",
+              "stopName": "葵芳站巴士總站",
+              "stopCode": "KW900",
+              "direction": "I",
+              "serviceType": 1,
+              "destinationLabel": "往 城門隧道（水泉澳方向）"
+            }
+          ]
+        },
+        {
+          "id": "common-c1-to-liantang",
+          "name": "沙田第一城>蓮塘口岸",
+          "routes": [
+            {
+              "id": "common-c1-liantang-b8",
               "company": "CTB",
               "route": "B8",
               "stopId": "003731",
               "stopName": "沙田第一城（大涌橋路）",
               "direction": "O",
               "destinationLabel": "往 香園圍口岸"
+            }
+          ]
+        },
+        {
+          "id": "common-liantang-to-c1",
+          "name": "蓮塘口岸>沙田第一城",
+          "routes": [
+            {
+              "id": "common-liantang-c1-b8",
+              "company": "CTB",
+              "route": "B8",
+              "stopId": "003714",
+              "stopName": "香園圍口岸",
+              "direction": "I",
+              "destinationLabel": "往 大圍站方向（經沙田第一城）"
             }
           ]
         }

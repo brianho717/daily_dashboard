@@ -12,6 +12,7 @@ import {
   LocateFixed,
   MapPin,
   Moon,
+  Settings,
   Sun,
   Thermometer,
   Wind,
@@ -28,6 +29,7 @@ interface WeatherHeaderProps {
   onRetryLocate: () => void
   isDark: boolean
   onToggleTheme: () => void
+  onOpenSettings: () => void
 }
 
 function WeatherGlyph({
@@ -75,6 +77,7 @@ export function WeatherHeader({
   onRetryLocate,
   isDark,
   onToggleTheme,
+  onOpenSettings,
 }: WeatherHeaderProps) {
   const [now] = useState(() => new Date())
   const [forecastExpanded, setForecastExpanded] = useState(false)
@@ -86,10 +89,10 @@ export function WeatherHeader({
   const conditionText = weather ? getHkoIconDescription(weather.iconCode) : null
 
   const solarTermBadge = lunarInfo.todayTerm
-    ? `今日${lunarInfo.todayTerm}`
+    ? `今日節氣：${lunarInfo.todayTerm}`
     : lunarInfo.nextTerm.daysUntil === 1
-      ? `明日${lunarInfo.nextTerm.name}`
-      : lunarInfo.currentTerm
+      ? `今日節氣：${lunarInfo.currentTerm}（明日${lunarInfo.nextTerm.name}）`
+      : `今日節氣：${lunarInfo.currentTerm}`
 
   const locationStatusText =
     userLocation.status === 'locating'
@@ -106,7 +109,46 @@ export function WeatherHeader({
 
   return (
     <header className="pt-3 pb-2.5 space-y-2">
-      {/* Section Heading: 今日天氣 */}
+      {/* Top App Bar: App Title (出行助手) + Settings & Theme Icons */}
+      <div className="flex items-center justify-between gap-2 pb-0.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <img
+            src="./icon.svg"
+            alt=""
+            aria-hidden="true"
+            className="h-6 w-6 shrink-0"
+          />
+          <h1 className="truncate text-[19px] font-extrabold tracking-tight text-slate-900 dark:text-white">
+            出行助手
+          </h1>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            id="settings-btn"
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="開啟設定"
+            title="開啟設定"
+            className="surface-card flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+
+          <button
+            id="theme-toggle-btn"
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={isDark ? '切換至淺色模式' : '切換至深色模式'}
+            title={isDark ? '切換至淺色模式' : '切換至深色模式'}
+            className="surface-card flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Section Heading: 今日天氣與概覽 */}
       <div className="flex items-center justify-between px-1">
         <span className="text-xs font-bold tracking-wider text-slate-400 uppercase dark:text-slate-500">
           今日天氣與概覽
@@ -142,9 +184,9 @@ export function WeatherHeader({
           {/* Date, Weekday & Chinese Lunar / Solar Term */}
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <h1 className="text-[20px] font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              <h2 className="text-[20px] font-bold tracking-tight text-slate-900 dark:text-slate-50">
                 {dateText}
-              </h1>
+              </h2>
               <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                 {weekdayText}
               </span>
@@ -187,33 +229,20 @@ export function WeatherHeader({
             </div>
           </div>
 
-          {/* Temperature + Theme Toggle */}
-          <div className="flex shrink-0 items-center gap-2.5">
-            <div className="flex items-center gap-1.5">
-              {weatherLoading && !weather ? (
-                <div className="h-9 w-16 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-700" />
-              ) : (
-                <>
-                  <WeatherGlyph iconCode={weather?.iconCode ?? null} />
-                  <span className="font-tabular text-[30px] leading-none font-extrabold tracking-tight text-slate-900 dark:text-white">
-                    {weather?.temperature !== null && weather?.temperature !== undefined
-                      ? `${weather.temperature}°`
-                      : '--°'}
-                  </span>
-                </>
-              )}
-            </div>
-
-            <button
-              id="theme-toggle-btn"
-              type="button"
-              onClick={onToggleTheme}
-              aria-label={isDark ? '切換至淺色模式' : '切換至深色模式'}
-              title={isDark ? '切換至淺色模式' : '切換至深色模式'}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition hover:bg-slate-200 active:scale-95 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+          {/* Temperature */}
+          <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
+            {weatherLoading && !weather ? (
+              <div className="h-9 w-16 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-700" />
+            ) : (
+              <>
+                <WeatherGlyph iconCode={weather?.iconCode ?? null} />
+                <span className="font-tabular text-[32px] leading-none font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  {weather?.temperature !== null && weather?.temperature !== undefined
+                    ? `${weather.temperature}°`
+                    : '--°'}
+                </span>
+              </>
+            )}
           </div>
         </div>
 

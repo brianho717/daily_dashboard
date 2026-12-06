@@ -97,9 +97,18 @@ export type CatchStatus = 'comfortable' | 'hurry' | 'miss_next_ok' | 'miss'
 
 export interface CatchAssessment {
   status: CatchStatus
-  walkMinutes: number
-  distanceText: string
+  mode: 'gps_plus_buffer' | 'buffer_only'
+  gpsWalkMinutes: number | null
+  bufferMinutes: number
+  totalMinutes: number
+  distanceText: string | null
   label: string
+}
+
+export interface UserSettings {
+  bufferMinutes: number
+  refreshIntervalSeconds: number
+  weatherStationMode: string
 }
 
 export interface BusEtaArrival {

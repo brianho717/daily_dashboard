@@ -23,6 +23,7 @@ interface BusRouteCardProps {
   isExpanded?: boolean
   onToggleExpand?: () => void
   distanceMeters?: number | null
+  bufferMinutes?: number
   stopLat?: number | null
   stopLng?: number | null
   userLocation?: UserLocationInfo
@@ -54,6 +55,7 @@ export function BusRouteCard({
   isExpanded = false,
   onToggleExpand,
   distanceMeters = null,
+  bufferMinutes = 2,
   stopLat = null,
   stopLng = null,
   userLocation,
@@ -77,7 +79,7 @@ export function BusRouteCard({
   const primaryDisplay = primary ? formatMinutesLabel(primary) : null
   const catchAssessment =
     !error && validArrivals.length > 0
-      ? evaluateCatchability(distanceMeters, validArrivals)
+      ? evaluateCatchability(distanceMeters, validArrivals, bufferMinutes)
       : null
 
   const catchStyle =
@@ -241,15 +243,17 @@ export function BusRouteCard({
           </div>
         </div>
 
-        {/* Walking Catchability Assessment (for nearby stops <= 2km) */}
+        {/* Walking + Door Buffer Catchability Assessment */}
         {catchAssessment && (
           <div
             className={`mt-2.5 flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold ${catchStyle}`}
           >
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex min-w-0 items-center gap-1.5">
               <Footprints className="h-3.5 w-3.5 shrink-0" />
-              <span className="font-tabular">
-                步行約 {catchAssessment.walkMinutes} 分鐘（{catchAssessment.distanceText}）
+              <span className="font-tabular truncate">
+                {catchAssessment.mode === 'gps_plus_buffer'
+                  ? `需約 ${catchAssessment.totalMinutes} 分鐘（步 ${catchAssessment.gpsWalkMinutes} + 緩衝 ${catchAssessment.bufferMinutes}）`
+                  : `預留出門 ${catchAssessment.bufferMinutes} 分鐘`}
               </span>
             </span>
             <span className="shrink-0">{catchAssessment.label}</span>

@@ -3,6 +3,7 @@ import rawConfig from './config/dashboard.config.json'
 import { BusRouteCard } from './components/BusRouteCard'
 import { LocationSelector } from './components/LocationSelector'
 import { RefreshBar } from './components/RefreshBar'
+import { SettingsModal } from './components/SettingsModal'
 import { TabBar } from './components/TabBar'
 import { WeatherHeader } from './components/WeatherHeader'
 import { fetchLocationEtas } from './services/busApi'
@@ -19,6 +20,7 @@ import type {
   NearbySuggestion,
   TabId,
   UserLocationInfo,
+  UserSettings,
   WeatherData,
 } from './types/dashboard'
 import {
@@ -32,6 +34,43 @@ import { getDefaultTabByTime } from './utils/time'
 const config = rawConfig as DashboardConfig
 const LOCATION_STORAGE_KEY = 'daily_dashboard_selected_locations_v1'
 const THEME_STORAGE_KEY = 'daily_dashboard_theme'
+const SETTINGS_STORAGE_KEY = 'daily_dashboard_settings_v1'
+
+const DEFAULT_SETTINGS: UserSettings = {
+  bufferMinutes: 2,
+  refreshIntervalSeconds: config.refreshIntervalSeconds,
+  weatherStationMode: 'auto',
+}
+
+function loadSavedSettings(): UserSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY)
+    if (!raw) return DEFAULT_SETTINGS
+    const parsed = JSON.parse(raw) as Partial<UserSettings>
+    const buffer =
+      typeof parsed.bufferMinutes === 'number' &&
+      parsed.bufferMinutes >= 1 &&
+      parsed.bufferMinutes <= 10
+        ? Math.round(parsed.bufferMinutes)
+        : DEFAULT_SETTINGS.bufferMinutes
+    const refresh =
+      typeof parsed.refreshIntervalSeconds === 'number' &&
+      [15, 20, 30, 60].includes(parsed.refreshIntervalSeconds)
+        ? parsed.refreshIntervalSeconds
+        : DEFAULT_SETTINGS.refreshIntervalSeconds
+    const stationMode =
+      typeof parsed.weatherStationMode === 'string' && parsed.weatherStationMode.trim()
+        ? parsed.weatherStationMode
+        : 'auto'
+    return {
+      bufferMinutes: buffer,
+      refreshIntervalSeconds: refresh,
+      weatherStationMode: stationMode,
+    }
+  } catch {
+    return DEFAULT_SETTINGS
+  }
+}
 
 function loadSavedLocations(): Partial<Record<TabId, string>> {
   try {
@@ -75,6 +114,9 @@ export function App() {
   const [isDark, setIsDark] = useState<boolean>(() =>
     document.documentElement.classList.contains('dark'),
   )
+  const [settings, setSettings] = useState<UserSettings>(loadSavedSettings)
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false)
+
   const [activeTabId, setActiveTabId] = useState<TabId>(() => getDefaultTabByTime())
   const [selectedLocations, setSelectedLocations] = useState<Record<TabId, string>>(
     getInitialSelectedLocations,
@@ -105,7 +147,9 @@ export function App() {
   const [etaLocationId, setEtaLocationId] = useState<string>('')
   const [etaLoading, setEtaLoading] = useState<boolean>(true)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
-  const [secondsLeft, setSecondsLeft] = useState<number>(config.refreshIntervalSeconds)
+  const [secondsLeft, setSecondsLeft] = useState<number>(
+    () => loadSavedSettings().refreshIntervalSeconds,
+  )
   const [refreshTick, setRefreshTick] = useState<number>(0)
   const [expandedRouteId, setExpandedRouteId] = useState<string | null>(null)
 
@@ -126,8 +170,11 @@ export function App() {
     return activeTab.locations.find((l) => l.id === locId) ?? activeTab.locations[0]
   }, [activeTab, selectedLocations])
 
-  // Dynamic HKO weather station nearest to user GPS (falls back to config default '沙田')
+  // Dynamic HKO weather station (respects manual station override or auto GPS nearest station)
   const preferredWeatherStation = useMemo<string | null>(() => {
+    if (settings.weatherStationMode !== 'auto') {
+      return settings.weatherStationMode
+    }
     if (
       userLocation.status === 'located' &&
       !userLocation.isOutsideHk &&
@@ -137,7 +184,7 @@ export function App() {
       return findNearestHkoStation(userLocation.lat, userLocation.lng)
     }
     return null
-  }, [userLocation])
+  }, [settings.weatherStationMode, userLocation])
 
   // Compute nearest route suggestions for any region-enabled tab (下班 & 常用) when GPS is available
   const nearbySuggestions = useMemo<NearbySuggestion[]>(() => {
@@ -315,11 +362,27 @@ export function App() {
     }
   }, [preferredWeatherStation])
 
+  const refreshInterval = settings.refreshIntervalSeconds
+
+  const handleUpdateSettings = useCallback((next: UserSettings) => {
+    setSettings(next)
+    setSecondsLeft(next.refreshIntervalSeconds)
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next))
+    } catch {
+      // ignore
+    }
+  }, [])
+
+  const handleResetSettings = useCallback(() => {
+    handleUpdateSettings(DEFAULT_SETTINGS)
+  }, [handleUpdateSettings])
+
   const triggerRefresh = useCallback(() => {
     setEtaLoading(true)
-    setSecondsLeft(config.refreshIntervalSeconds)
+    setSecondsLeft(refreshInterval)
     setRefreshTick((t) => t + 1)
-  }, [])
+  }, [refreshInterval])
 
   // Fetch Bus ETAs whenever activeLocation or refreshTick changes
   useEffect(() => {
@@ -333,7 +396,7 @@ export function App() {
         setEtaResults(results)
         setEtaLocationId(currentLocId)
         setLastUpdated(new Date())
-        setSecondsLeft(config.refreshIntervalSeconds)
+        setSecondsLeft(refreshInterval)
       })
       .catch((err) => {
         if (!(err instanceof DOMException && err.name === 'AbortError')) {
@@ -349,7 +412,7 @@ export function App() {
     return () => {
       controller.abort()
     }
-  }, [activeLocation, refreshTick])
+  }, [activeLocation, refreshInterval, refreshTick])
 
   // 1-second countdown ticker & auto-refresh every N seconds (paused when page hidden)
   useEffect(() => {
@@ -359,7 +422,7 @@ export function App() {
         if (prev <= 1) {
           setEtaLoading(true)
           setRefreshTick((t) => t + 1)
-          return config.refreshIntervalSeconds
+          return refreshInterval
         }
         return prev - 1
       })
@@ -368,7 +431,7 @@ export function App() {
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
         setEtaLoading(true)
-        setSecondsLeft(config.refreshIntervalSeconds)
+        setSecondsLeft(refreshInterval)
         setRefreshTick((t) => t + 1)
       }
     }
@@ -378,14 +441,17 @@ export function App() {
       window.clearInterval(interval)
       document.removeEventListener('visibilitychange', handleVisibility)
     }
-  }, [])
+  }, [refreshInterval])
 
-  const handleSelectTab = useCallback((tabId: TabId) => {
-    setActiveTabId(tabId)
-    setExpandedRouteId(null)
-    setEtaLoading(true)
-    setSecondsLeft(config.refreshIntervalSeconds)
-  }, [])
+  const handleSelectTab = useCallback(
+    (tabId: TabId) => {
+      setActiveTabId(tabId)
+      setExpandedRouteId(null)
+      setEtaLoading(true)
+      setSecondsLeft(refreshInterval)
+    },
+    [refreshInterval],
+  )
 
   const handleSelectLocation = useCallback(
     (locationId: string) => {
@@ -403,9 +469,9 @@ export function App() {
         return next
       })
       setEtaLoading(true)
-      setSecondsLeft(config.refreshIntervalSeconds)
+      setSecondsLeft(refreshInterval)
     },
-    [activeTab.id, showRegions],
+    [activeTab.id, refreshInterval, showRegions],
   )
 
   const handleSelectRegion = useCallback(
@@ -488,9 +554,16 @@ export function App() {
         onRetryLocate={() => locateUser(true)}
         isDark={isDark}
         onToggleTheme={handleToggleTheme}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
 
       <main className="flex-1">
+        <div className="mb-1.5 px-1 pt-1">
+          <span className="text-xs font-bold tracking-wider text-slate-400 uppercase dark:text-slate-500">
+            交通資訊
+          </span>
+        </div>
+
         <div className="sticky top-0 z-10 -mx-4 bg-[#f4f5f7]/90 px-4 pt-1 pb-2 backdrop-blur-md transition-colors dark:bg-[#0b0f17]/90">
           <TabBar
             tabs={config.tabs}
@@ -536,6 +609,7 @@ export function App() {
                 )
               }
               distanceMeters={getRouteDistanceMeters(result)}
+              bufferMinutes={settings.bufferMinutes}
               stopLat={activeLocation?.lat ?? null}
               stopLng={activeLocation?.lng ?? null}
               userLocation={userLocation}
@@ -547,6 +621,14 @@ export function App() {
       <footer className="mt-8 pt-2 text-center text-xs text-slate-400 dark:text-slate-600">
         資料來源：香港天文台 · 九巴 · 城巴 · 嶼巴官方開放數據
       </footer>
+
+      <SettingsModal
+        open={settingsOpen}
+        settings={settings}
+        onChange={handleUpdateSettings}
+        onReset={handleResetSettings}
+        onClose={() => setSettingsOpen(false)}
+      />
     </div>
   )
 }

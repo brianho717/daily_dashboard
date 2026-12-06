@@ -135,30 +135,44 @@ export function getNearbySuggestions(
 }
 
 /**
- * Estimate walking time (1.25x urban footpath detour at ~75m/min brisk walk)
- * and evaluate whether the user can catch the next bus at a nearby stop (<= 2km).
+ * Estimate walking time (1.25x urban footpath detour at ~75m/min brisk walk) +
+ * user-configured door-to-stop buffer time (1-8 min).
+ * - If GPS is located within 2km: total = gpsWalkMinutes + bufferMinutes
+ * - If GPS is unavailable (e.g. indoors): total = bufferMinutes
+ * - If GPS is located > 2km away: return null (stop is not nearby)
  */
 export function evaluateCatchability(
   distanceMeters: number | null,
   arrivals: Array<{ minutes: number | null }>,
+  bufferMinutes = 2,
 ): import('../types/dashboard').CatchAssessment | null {
-  if (distanceMeters === null || distanceMeters > 2000) return null
+  if (distanceMeters !== null && distanceMeters > 2000) return null
 
   const validMinutes = arrivals
     .map((a) => a.minutes)
     .filter((m): m is number => m !== null)
   if (validMinutes.length === 0) return null
 
-  const walkMinutes = Math.max(1, Math.ceil((distanceMeters * 1.25) / 75))
-  const distanceText = formatDistance(distanceMeters)
+  const safeBuffer = Math.min(10, Math.max(1, Math.round(bufferMinutes)))
+  const hasGps = distanceMeters !== null
+  const gpsWalkMinutes = hasGps
+    ? Math.max(1, Math.ceil((distanceMeters * 1.25) / 75))
+    : null
+  const totalMinutes = (gpsWalkMinutes ?? 0) + safeBuffer
+  const distanceText = hasGps ? formatDistance(distanceMeters) : null
+  const mode = hasGps ? 'gps_plus_buffer' : 'buffer_only'
+
   const firstEta = validMinutes[0]
   const secondEta = validMinutes[1] ?? null
-  const margin = firstEta - walkMinutes
+  const margin = firstEta - totalMinutes
 
   if (margin >= 2) {
     return {
       status: 'comfortable',
-      walkMinutes,
+      mode,
+      gpsWalkMinutes,
+      bufferMinutes: safeBuffer,
+      totalMinutes,
       distanceText,
       label: '趕得上首班車',
     }
@@ -166,22 +180,31 @@ export function evaluateCatchability(
   if (margin >= 0) {
     return {
       status: 'hurry',
-      walkMinutes,
+      mode,
+      gpsWalkMinutes,
+      bufferMinutes: safeBuffer,
+      totalMinutes,
       distanceText,
       label: '要快步趕車',
     }
   }
-  if (secondEta !== null && secondEta >= walkMinutes) {
+  if (secondEta !== null && secondEta >= totalMinutes) {
     return {
       status: 'miss_next_ok',
-      walkMinutes,
+      mode,
+      gpsWalkMinutes,
+      bufferMinutes: safeBuffer,
+      totalMinutes,
       distanceText,
       label: `趕不及首班，可搭下班（${secondEta} 分鐘）`,
     }
   }
   return {
     status: 'miss',
-    walkMinutes,
+    mode,
+    gpsWalkMinutes,
+    bufferMinutes: safeBuffer,
+    totalMinutes,
     distanceText,
     label: '較難趕上近期班次',
   }
@@ -195,6 +218,7 @@ interface HkoStationCoord {
 
 // Official Hong Kong Observatory rhrread temperature stations
 const HKO_STATIONS: HkoStationCoord[] = [
+  { name: '沙田', lat: 22.4025, lng: 114.21 },
   { name: '香港天文台', lat: 22.3019, lng: 114.1742 },
   { name: '京士柏', lat: 22.3119, lng: 114.1728 },
   { name: '香港公園', lat: 22.2783, lng: 114.1622 },
@@ -207,7 +231,6 @@ const HKO_STATIONS: HkoStationCoord[] = [
   { name: '九龍城', lat: 22.335, lng: 114.1847 },
   { name: '黃大仙', lat: 22.3394, lng: 114.2053 },
   { name: '啟德跑道公園', lat: 22.3097, lng: 114.2169 },
-  { name: '沙田', lat: 22.4025, lng: 114.21 },
   { name: '大埔', lat: 22.4461, lng: 114.1789 },
   { name: '大美督', lat: 22.4753, lng: 114.2375 },
   { name: '荃灣城門谷', lat: 22.3756, lng: 114.1267 },
@@ -222,6 +245,8 @@ const HKO_STATIONS: HkoStationCoord[] = [
   { name: '打鼓嶺', lat: 22.5286, lng: 114.1567 },
   { name: '赤鱲角', lat: 22.3094, lng: 113.9219 },
 ]
+
+export const HKO_STATION_NAMES: string[] = HKO_STATIONS.map((s) => s.name)
 
 export function findNearestHkoStation(lat: number, lng: number): string {
   let closest = HKO_STATIONS[0]

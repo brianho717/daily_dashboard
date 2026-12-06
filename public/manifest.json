@@ -1,7 +1,7 @@
 {
-  "name": "日常通勤 Dashboard",
-  "short_name": "日常通勤",
-  "description": "香港九巴、城巴即時到站時間及天文台天氣 Dashboard",
+  "name": "出行助手",
+  "short_name": "出行助手",
+  "description": "香港九巴、城巴及嶼巴即時到站時間、步行趕車評估與天文台天氣 Dashboard",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f5f5f7",

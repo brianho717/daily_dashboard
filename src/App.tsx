@@ -781,8 +781,9 @@ export function App() {
       ) {
         return null
       }
-      const stopLat = result.config.stopLat ?? activeLocation?.lat
-      const stopLng = result.config.stopLng ?? activeLocation?.lng
+      const resolved = resolvedStopsByRouteId[result.config.id]
+      const stopLat = resolved?.stopLat ?? result.config.stopLat ?? activeLocation?.lat
+      const stopLng = resolved?.stopLng ?? result.config.stopLng ?? activeLocation?.lng
       if (typeof stopLat !== 'number' || typeof stopLng !== 'number') {
         return null
       }
@@ -793,7 +794,7 @@ export function App() {
         stopLng,
       )
     },
-    [activeLocation, userLocation],
+    [activeLocation, resolvedStopsByRouteId, userLocation],
   )
 
   const handleSelectStopOverride = useCallback(

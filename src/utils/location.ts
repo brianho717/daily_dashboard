@@ -141,6 +141,20 @@ export function getNearbySuggestions(
  * - If GPS is unavailable (e.g. indoors): total = bufferMinutes
  * - If GPS is located > 2km away: return null (stop is not nearby)
  */
+export function evaluateSingleArrivalCatch(
+  minutes: number,
+  totalMinutes: number,
+): { status: import('../types/dashboard').SingleArrivalCatchStatus; shortLabel: string } {
+  const margin = minutes - totalMinutes
+  if (margin >= 2) {
+    return { status: 'comfortable', shortLabel: '可趕上' }
+  }
+  if (margin >= 0) {
+    return { status: 'hurry', shortLabel: '要快步' }
+  }
+  return { status: 'miss', shortLabel: '趕不及' }
+}
+
 export function evaluateCatchability(
   distanceMeters: number | null,
   arrivals: Array<{ minutes: number | null }>,
@@ -156,23 +170,20 @@ export function evaluateCatchability(
   const safeBuffer = Math.min(10, Math.max(1, Math.round(bufferMinutes)))
   const hasGps = distanceMeters !== null
   const gpsWalkMinutes = hasGps
-    ? Math.max(1, Math.ceil((distanceMeters * 1.25) / 75))
+    ? distanceMeters <= 25
+      ? 0
+      : Math.max(1, Math.ceil((distanceMeters * 1.25) / 75))
     : null
   const totalMinutes = (gpsWalkMinutes ?? 0) + safeBuffer
   const distanceText = hasGps ? formatDistance(distanceMeters) : null
   const mode = hasGps ? 'gps_plus_buffer' : 'buffer_only'
 
   const perArrival: import('../types/dashboard').ArrivalCatchInfo[] = validMinutes.map(
-    (minutes, index) => {
-      const margin = minutes - totalMinutes
-      if (margin >= 2) {
-        return { index, minutes, status: 'comfortable', shortLabel: '可趕上' }
-      }
-      if (margin >= 0) {
-        return { index, minutes, status: 'hurry', shortLabel: '要快步' }
-      }
-      return { index, minutes, status: 'miss', shortLabel: '趕不及' }
-    },
+    (minutes, index) => ({
+      index,
+      minutes,
+      ...evaluateSingleArrivalCatch(minutes, totalMinutes),
+    }),
   )
 
   const first = perArrival[0]

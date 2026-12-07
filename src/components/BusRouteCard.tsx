@@ -17,7 +17,11 @@ import type {
   RouteStopOption,
   UserLocationInfo,
 } from '../types/dashboard'
-import { evaluateCatchability, formatDistance } from '../utils/location'
+import {
+  evaluateCatchability,
+  evaluateSingleArrivalCatch,
+  formatDistance,
+} from '../utils/location'
 
 interface BusRouteCardProps {
   result: BusRouteEtaResult
@@ -79,8 +83,8 @@ export function BusRouteCard({
   const operatorLabel =
     company === 'KMB' ? '九巴' : company === 'NLB' ? '嶼巴' : '城巴'
 
-  const validArrivals = arrivals.filter((a) => a.eta !== null)
-  const remarkOnly = arrivals.find((a) => a.eta === null && a.remark)?.remark
+  const validArrivals = arrivals.filter((a) => a.eta !== null && a.minutes !== null)
+  const remarkOnly = arrivals.find((a) => (a.eta === null || a.minutes === null) && a.remark)?.remark
   const primary = validArrivals[0] ?? null
   const secondary = validArrivals.slice(1, 3)
 
@@ -95,7 +99,9 @@ export function BusRouteCard({
       ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
       : catchAssessment?.status === 'hurry'
         ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
-        : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
+        : catchAssessment?.status === 'miss_next_ok'
+          ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'
+          : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
 
   const effectiveStopLat = resolvedStop?.stopLat ?? config.stopLat ?? stopLat
   const effectiveStopLng = resolvedStop?.stopLng ?? config.stopLng ?? stopLng
@@ -274,7 +280,9 @@ export function BusRouteCard({
               <Footprints className="h-3.5 w-3.5 shrink-0" />
               <span className="font-tabular truncate">
                 {catchAssessment.mode === 'gps_plus_buffer'
-                  ? `需約 ${catchAssessment.totalMinutes} 分鐘（步 ${catchAssessment.gpsWalkMinutes} + 緩衝 ${catchAssessment.bufferMinutes}）`
+                  ? catchAssessment.gpsWalkMinutes === 0
+                    ? `已在車站旁（預留緩衝 ${catchAssessment.bufferMinutes} 分鐘）`
+                    : `需約 ${catchAssessment.totalMinutes} 分鐘（步 ${catchAssessment.gpsWalkMinutes} + 緩衝 ${catchAssessment.bufferMinutes}）`
                   : `預留出門 ${catchAssessment.bufferMinutes} 分鐘`}
               </span>
             </span>
@@ -283,46 +291,53 @@ export function BusRouteCard({
         )}
 
         {/* Upcoming 2nd & 3rd Bus Strip + Walking Route Hint */}
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800/90">
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+        <div className="mt-3 flex items-start justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800/90">
+          <div className="flex flex-col gap-1.5">
             {secondary.length > 0 ? (
               <>
-                <span className="font-medium text-slate-400 dark:text-slate-500">後續</span>
-                {secondary.map((item, idx) => {
-                  const label = formatMinutesLabel(item)
-                  const arrivalCatch = catchAssessment?.perArrival[idx + 1] ?? null
-                  const arrivalCatchStyle =
-                    arrivalCatch?.status === 'comfortable'
-                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
-                      : arrivalCatch?.status === 'hurry'
-                        ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
-                        : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
-                  return (
-                    <div
-                      key={item.etaSeq}
-                      className="font-tabular inline-flex items-center gap-1 text-slate-700 dark:text-slate-300"
-                    >
-                      <span className="text-xs text-slate-400 dark:text-slate-500">
-                        #{idx + 2}
-                      </span>
-                      <span className="font-bold">
-                        {label.unit ? `${label.value} 分鐘` : label.value}
-                      </span>
-                      {item.clockTime && (
-                        <span className="text-slate-400 dark:text-slate-500">
-                          · {item.clockTime}
+                <span className="font-medium text-slate-400 dark:text-slate-500">
+                  其他班次
+                </span>
+                <div className="flex flex-col gap-1">
+                  {secondary.map((item, idx) => {
+                    const label = formatMinutesLabel(item)
+                    const arrivalCatch =
+                      catchAssessment && item.minutes !== null
+                        ? evaluateSingleArrivalCatch(item.minutes, catchAssessment.totalMinutes)
+                        : null
+                    const arrivalCatchStyle =
+                      arrivalCatch?.status === 'comfortable'
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                        : arrivalCatch?.status === 'hurry'
+                          ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
+                          : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
+                    return (
+                      <div
+                        key={`${item.etaSeq}-${item.eta ?? idx}`}
+                        className="font-tabular inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300"
+                      >
+                        <span className="text-xs text-slate-400 dark:text-slate-500">
+                          #{idx + 2}
                         </span>
-                      )}
-                      {arrivalCatch && (
-                        <span
-                          className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${arrivalCatchStyle}`}
-                        >
-                          {arrivalCatch.shortLabel}
+                        <span className="font-bold">
+                          {label.unit ? `${label.value} 分鐘` : label.value}
                         </span>
-                      )}
-                    </div>
-                  )
-                })}
+                        {item.clockTime && (
+                          <span className="text-slate-400 dark:text-slate-500">
+                            · {item.clockTime}
+                          </span>
+                        )}
+                        {arrivalCatch && (
+                          <span
+                            className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${arrivalCatchStyle}`}
+                          >
+                            {arrivalCatch.shortLabel}
+                          </span>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
               </>
             ) : (
               <span className="text-xs text-slate-400 dark:text-slate-500">

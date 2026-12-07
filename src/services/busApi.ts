@@ -114,28 +114,55 @@ export async function fetchRouteEta(
 
     const payload = (await res.json()) as RawEtaResponse
 
-    const filtered = (payload.data ?? [])
-      .filter((item) => {
-        if (item.dir && item.dir !== route.direction) return false
-        if (
-          route.company === 'KMB' &&
-          route.serviceType !== undefined &&
-          item.service_type !== undefined &&
-          item.service_type !== route.serviceType
-        ) {
-          return false
-        }
-        return true
-      })
-      .sort((a, b) => (a.eta_seq ?? 99) - (b.eta_seq ?? 99))
+    const filtered = (payload.data ?? []).filter((item) => {
+      if (item.dir && item.dir !== route.direction) return false
+      if (
+        route.company === 'KMB' &&
+        route.serviceType !== undefined &&
+        item.service_type !== undefined &&
+        item.service_type !== route.serviceType
+      ) {
+        return false
+      }
+      return true
+    })
 
-    // Deduplicate by eta_seq (KMB circular routes can occasionally repeat seq)
-    const seen = new Set<number>()
+    // On circular routes (e.g. KMB 284 at Sha Tin Central), the same stop can appear at
+    // both seq=1 (boarding) and seq=12 (terminus drop-off). Keep only the boarding seq (minimum seq).
+    const seqValues = filtered
+      .map((item) => item.seq)
+      .filter((s): s is number => typeof s === 'number')
+    const boardingSeq = seqValues.length > 0 ? Math.min(...seqValues) : null
+    const boardingFiltered =
+      boardingSeq !== null
+        ? filtered.filter((item) => item.seq === undefined || item.seq === boardingSeq)
+        : filtered
+
+    const normalized = boardingFiltered.map((item) => {
+      const rawEta = typeof item.eta === 'string' ? item.eta.trim() : ''
+      return {
+        ...item,
+        eta: rawEta.length > 0 ? rawEta : null,
+      }
+    })
+
+    // Sort valid ETAs chronologically first, then keep remark-only (eta === null) entries by eta_seq
+    normalized.sort((a, b) => {
+      const ta = a.eta ? new Date(a.eta).getTime() : Number.POSITIVE_INFINITY
+      const tb = b.eta ? new Date(b.eta).getTime() : Number.POSITIVE_INFINITY
+      const validA = !Number.isNaN(ta)
+      const validB = !Number.isNaN(tb)
+      if (validA && validB && ta !== tb) return ta - tb
+      return (a.eta_seq ?? 99) - (b.eta_seq ?? 99)
+    })
+
+    // Deduplicate by eta_seq (or identical timestamp) and keep up to 3 upcoming entries
+    const seenSeq = new Set<number>()
     const unique: RawEtaItem[] = []
-    for (const item of filtered) {
+    for (const item of normalized) {
       const seqKey = item.eta_seq ?? unique.length + 1
-      if (seen.has(seqKey)) continue
-      seen.add(seqKey)
+      if (seenSeq.has(seqKey)) continue
+      seenSeq.add(seqKey)
       unique.push(item)
       if (unique.length >= 3) break
     }

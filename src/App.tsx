@@ -7,17 +7,21 @@ import { SettingsModal } from './components/SettingsModal'
 import { TabBar } from './components/TabBar'
 import { WeatherHeader } from './components/WeatherHeader'
 import { fetchLocationEtas } from './services/busApi'
+import { findNearbyStopsOnRoute } from './services/routeStopsApi'
 import {
   fetchHkoWeather,
   loadCachedWeather,
   saveCachedWeather,
 } from './services/weatherApi'
 import type {
+  BusRouteConfig,
   BusRouteEtaResult,
   DashboardConfig,
   DepartureRegion,
   LocationConfig,
   NearbySuggestion,
+  ResolvedStopInfo,
+  RouteStopOption,
   TabId,
   UserLocationInfo,
   UserSettings,
@@ -144,7 +148,7 @@ export function App() {
   )
 
   const [etaResults, setEtaResults] = useState<BusRouteEtaResult[]>([])
-  const [etaLocationId, setEtaLocationId] = useState<string>('')
+  const [etaSignature, setEtaSignature] = useState<string>('')
   const [etaLoading, setEtaLoading] = useState<boolean>(true)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [secondsLeft, setSecondsLeft] = useState<number>(
@@ -152,6 +156,12 @@ export function App() {
   )
   const [refreshTick, setRefreshTick] = useState<number>(0)
   const [expandedRouteId, setExpandedRouteId] = useState<string | null>(null)
+  const [nearbyRouteCandidates, setNearbyRouteCandidates] = useState<
+    Record<string, RouteStopOption[]>
+  >({})
+  const [manualStopOverrides, setManualStopOverrides] = useState<
+    Record<string, RouteStopOption | 'default'>
+  >({})
 
   const activeTab = useMemo(
     () => config.tabs.find((t) => t.id === activeTabId) ?? config.tabs[0],
@@ -169,6 +179,137 @@ export function App() {
     const locId = selectedLocations[activeTab.id]
     return activeTab.locations.find((l) => l.id === locId) ?? activeTab.locations[0]
   }, [activeTab, selectedLocations])
+
+  // Dynamically discover up to 3 closest valid boarding stops (<= 1.5km) along ONLY the defined routes in activeLocation
+  useEffect(() => {
+    if (
+      !activeLocation ||
+      userLocation.status !== 'located' ||
+      userLocation.isOutsideHk ||
+      userLocation.lat === null ||
+      userLocation.lng === null
+    ) {
+      return
+    }
+
+    const controller = new AbortController()
+    const userLat = userLocation.lat
+    const userLng = userLocation.lng
+
+    Promise.all(
+      activeLocation.routes.map(async (route) => {
+        const candidates = await findNearbyStopsOnRoute(
+          route,
+          activeLocation.name,
+          userLat,
+          userLng,
+          controller.signal,
+        )
+        return [route.id, candidates] as const
+      }),
+    )
+      .then((entries) => {
+        if (controller.signal.aborted) return
+        setNearbyRouteCandidates((prev) => {
+          const next = { ...prev }
+          for (const [id, cands] of entries) {
+            next[id] = cands
+          }
+          return next
+        })
+      })
+      .catch((err) => {
+        if (!(err instanceof DOMException && err.name === 'AbortError')) {
+          console.error('Failed to resolve nearby route stops:', err)
+        }
+      })
+
+    return () => {
+      controller.abort()
+    }
+  }, [activeLocation, userLocation])
+
+  // Resolve active boarding stop (manual override > auto nearest within 1.5km > configured default)
+  const resolvedStopsByRouteId = useMemo<Record<string, ResolvedStopInfo>>(() => {
+    if (!activeLocation) return {}
+    const map: Record<string, ResolvedStopInfo> = {}
+    for (const route of activeLocation.routes) {
+      const candidates = nearbyRouteCandidates[route.id] ?? []
+      const override = manualStopOverrides[route.id]
+
+      if (override === 'default') {
+        map[route.id] = {
+          stopId: route.stopId,
+          stopName: route.stopName,
+          stopLat: route.stopLat ?? activeLocation.lat ?? null,
+          stopLng: route.stopLng ?? activeLocation.lng ?? null,
+          isAutoNearest: false,
+          isManualOverride: false,
+          defaultStopName: route.stopName,
+          candidates,
+        }
+      } else if (override) {
+        map[route.id] = {
+          stopId: override.stopId,
+          stopName: override.stopName,
+          stopLat: override.lat,
+          stopLng: override.lng,
+          isAutoNearest: false,
+          isManualOverride: override.stopId !== route.stopId,
+          defaultStopName: route.stopName,
+          candidates,
+        }
+      } else if (candidates.length > 0 && candidates[0].stopId !== route.stopId) {
+        const nearest = candidates[0]
+        map[route.id] = {
+          stopId: nearest.stopId,
+          stopName: nearest.stopName,
+          stopLat: nearest.lat,
+          stopLng: nearest.lng,
+          isAutoNearest: true,
+          isManualOverride: false,
+          defaultStopName: route.stopName,
+          candidates,
+        }
+      } else {
+        map[route.id] = {
+          stopId: route.stopId,
+          stopName: route.stopName,
+          stopLat: route.stopLat ?? activeLocation.lat ?? null,
+          stopLng: route.stopLng ?? activeLocation.lng ?? null,
+          isAutoNearest: false,
+          isManualOverride: false,
+          defaultStopName: route.stopName,
+          candidates,
+        }
+      }
+    }
+    return map
+  }, [activeLocation, manualStopOverrides, nearbyRouteCandidates])
+
+  // Effective BusRouteConfig list with resolved stopId/stopName/coords for ETA fetching
+  const effectiveRoutes = useMemo<BusRouteConfig[]>(() => {
+    if (!activeLocation) return []
+    return activeLocation.routes.map((route) => {
+      const resolved = resolvedStopsByRouteId[route.id]
+      if (!resolved || resolved.stopId === route.stopId) return route
+      return {
+        ...route,
+        stopId: resolved.stopId,
+        stopName: resolved.stopName,
+        stopLat: resolved.stopLat ?? route.stopLat,
+        stopLng: resolved.stopLng ?? route.stopLng,
+      }
+    })
+  }, [activeLocation, resolvedStopsByRouteId])
+
+  const effectiveRoutesSignature = useMemo(
+    () =>
+      `${activeLocation?.id ?? ''}|${effectiveRoutes
+        .map((r) => `${r.id}:${r.stopId}`)
+        .join(',')}`,
+    [activeLocation?.id, effectiveRoutes],
+  )
 
   // Dynamic HKO weather station (respects manual station override or auto GPS nearest station)
   const preferredWeatherStation = useMemo<string | null>(() => {
@@ -281,9 +422,9 @@ export function App() {
 
   // Derive placeholder cards & auto-sort loaded results by soonest arrival time
   const sortedResults = useMemo<BusRouteEtaResult[]>(() => {
-    if (!activeLocation) return []
-    if (etaLocationId !== activeLocation.id || etaResults.length === 0) {
-      return activeLocation.routes.map((route) => ({
+    if (effectiveRoutes.length === 0) return []
+    if (etaSignature !== effectiveRoutesSignature || etaResults.length === 0) {
+      return effectiveRoutes.map((route) => ({
         config: route,
         arrivals: [],
         apiDestination: null,
@@ -294,7 +435,7 @@ export function App() {
     return etaResults
       .slice()
       .sort((a, b) => getSoonestMinutes(a) - getSoonestMinutes(b))
-  }, [activeLocation, etaLocationId, etaResults])
+  }, [effectiveRoutes, effectiveRoutesSignature, etaResults, etaSignature])
 
   // Highlight fastest route when there are >= 2 routes with valid upcoming ETAs
   const fastestRouteId = useMemo<string | null>(() => {
@@ -399,17 +540,17 @@ export function App() {
     setRefreshTick((t) => t + 1)
   }, [refreshInterval])
 
-  // Fetch Bus ETAs whenever activeLocation or refreshTick changes
+  // Fetch Bus ETAs whenever effectiveRoutes (including auto/manual stop changes) or refreshTick changes
   useEffect(() => {
-    if (!activeLocation) return
+    if (effectiveRoutes.length === 0) return
     const controller = new AbortController()
-    const currentLocId = activeLocation.id
+    const sig = effectiveRoutesSignature
 
-    fetchLocationEtas(activeLocation.routes, controller.signal)
+    fetchLocationEtas(effectiveRoutes, controller.signal)
       .then((results) => {
         if (controller.signal.aborted) return
         setEtaResults(results)
-        setEtaLocationId(currentLocId)
+        setEtaSignature(sig)
         setLastUpdated(new Date())
         setSecondsLeft(refreshInterval)
       })
@@ -427,7 +568,7 @@ export function App() {
     return () => {
       controller.abort()
     }
-  }, [activeLocation, refreshInterval, refreshTick])
+  }, [effectiveRoutes, effectiveRoutesSignature, refreshInterval, refreshTick])
 
   // 1-second countdown ticker & auto-refresh every N seconds (paused when page hidden)
   useEffect(() => {
@@ -560,6 +701,18 @@ export function App() {
     [activeLocation, userLocation],
   )
 
+  const handleSelectStopOverride = useCallback(
+    (routeId: string, stop: RouteStopOption | 'default') => {
+      setManualStopOverrides((prev) => ({
+        ...prev,
+        [routeId]: stop,
+      }))
+      setEtaLoading(true)
+      setSecondsLeft(refreshInterval)
+    },
+    [refreshInterval],
+  )
+
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-[calc(env(safe-area-inset-bottom)+24px)]">
       <WeatherHeader
@@ -628,6 +781,10 @@ export function App() {
               stopLat={activeLocation?.lat ?? null}
               stopLng={activeLocation?.lng ?? null}
               userLocation={userLocation}
+              resolvedStop={resolvedStopsByRouteId[result.config.id] ?? null}
+              onSelectStopOverride={(stop) =>
+                handleSelectStopOverride(result.config.id, stop)
+              }
             />
           ))}
         </section>

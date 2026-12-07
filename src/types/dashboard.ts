@@ -141,3 +141,23 @@ export interface BusRouteEtaResult {
   dataTimestamp: string | null
   error: string | null
 }
+
+export interface RouteStopOption {
+  seq: number
+  stopId: string
+  stopName: string
+  lat: number
+  lng: number
+  distanceMeters: number
+}
+
+export interface ResolvedStopInfo {
+  stopId: string
+  stopName: string
+  stopLat: number | null
+  stopLng: number | null
+  isAutoNearest: boolean
+  isManualOverride: boolean
+  defaultStopName: string
+  candidates: RouteStopOption[]
+}

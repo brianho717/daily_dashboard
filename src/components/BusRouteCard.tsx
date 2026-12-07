@@ -5,15 +5,19 @@ import {
   ExternalLink,
   Footprints,
   Info,
+  LocateFixed,
   Navigation,
+  RotateCcw,
   Zap,
 } from 'lucide-react'
 import type {
   BusEtaArrival,
   BusRouteEtaResult,
+  ResolvedStopInfo,
+  RouteStopOption,
   UserLocationInfo,
 } from '../types/dashboard'
-import { evaluateCatchability } from '../utils/location'
+import { evaluateCatchability, formatDistance } from '../utils/location'
 
 interface BusRouteCardProps {
   result: BusRouteEtaResult
@@ -27,6 +31,8 @@ interface BusRouteCardProps {
   stopLat?: number | null
   stopLng?: number | null
   userLocation?: UserLocationInfo
+  resolvedStop?: ResolvedStopInfo | null
+  onSelectStopOverride?: (stop: RouteStopOption | 'default') => void
 }
 
 function formatMinutesLabel(arrival: BusEtaArrival): {
@@ -59,6 +65,8 @@ export function BusRouteCard({
   stopLat = null,
   stopLng = null,
   userLocation,
+  resolvedStop = null,
+  onSelectStopOverride,
 }: BusRouteCardProps) {
   const { config, arrivals, error } = result
   const company = config.company
@@ -89,8 +97,8 @@ export function BusRouteCard({
         ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
         : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
 
-  const effectiveStopLat = config.stopLat ?? stopLat
-  const effectiveStopLng = config.stopLng ?? stopLng
+  const effectiveStopLat = resolvedStop?.stopLat ?? config.stopLat ?? stopLat
+  const effectiveStopLng = resolvedStop?.stopLng ?? config.stopLng ?? stopLng
   const hasStopCoords =
     typeof effectiveStopLat === 'number' && typeof effectiveStopLng === 'number'
   const hasUserCoords =
@@ -115,6 +123,13 @@ export function BusRouteCard({
       ? `https://maps.apple.com/?saddr=${userLocation.lat},${userLocation.lng}&daddr=${effectiveStopLat},${effectiveStopLng}&dirflg=w`
       : `https://maps.apple.com/?daddr=${effectiveStopLat},${effectiveStopLng}&dirflg=w`
     : null
+
+  const isSwitchedStop =
+    resolvedStop !== null &&
+    (resolvedStop.isAutoNearest || resolvedStop.isManualOverride)
+  const showStopSwitcher =
+    resolvedStop !== null &&
+    (resolvedStop.candidates.length > 1 || isSwitchedStop)
 
   return (
     <article
@@ -149,7 +164,7 @@ export function BusRouteCard({
               </span>
             </div>
 
-            {/* Stop Name, Fastest, Fare & Direction */}
+            {/* Stop Name, Fastest, Nearest Stop, Fare & Direction */}
             <div className="min-w-0 pt-0.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <h2 className="truncate text-[15px] font-bold text-slate-900 dark:text-slate-100">
@@ -161,12 +176,19 @@ export function BusRouteCard({
                     最快
                   </span>
                 )}
-                {config.stopCode && (
+                {resolvedStop?.isAutoNearest && (
+                  <span className="font-tabular inline-flex items-center gap-0.5 rounded-md bg-teal-50 px-1.5 py-0.5 text-xs font-semibold text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
+                    <LocateFixed className="h-3 w-3" />
+                    最近站
+                    {distanceMeters !== null ? ` ${formatDistance(distanceMeters)}` : ''}
+                  </span>
+                )}
+                {config.stopCode && !isSwitchedStop && (
                   <span className="font-tabular rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     {config.stopCode}
                   </span>
                 )}
-                {config.fare && (
+                {config.fare && !isSwitchedStop && (
                   <span className="font-tabular rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                     {config.fare}
                   </span>
@@ -309,9 +331,60 @@ export function BusRouteCard({
         </div>
       </button>
 
-      {/* Expandable Walking Directions Drawer */}
+      {/* Expandable Stop Switcher & Walking Directions Drawer */}
       {isExpanded && embedMapUrl && (
         <div className="border-t border-slate-100 bg-slate-50/70 px-4 pt-3 pb-4 dark:border-slate-800/90 dark:bg-slate-900/50">
+          {/* Nearby Stops Switcher along this route (<= 1.5km) */}
+          {showStopSwitcher && resolvedStop && onSelectStopOverride && (
+            <div className="mb-3 rounded-xl border border-slate-200/80 bg-white/80 p-2.5 dark:border-slate-800 dark:bg-slate-900/70">
+              <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-200">
+                  <LocateFixed className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+                  切換此路線附近上車站
+                </span>
+                {isSwitchedStop && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectStopOverride('default')}
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold text-sky-600 transition hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-500/10"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    預設站（{resolvedStop.defaultStopName}）
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {resolvedStop.candidates.map((cand) => {
+                  const isActiveCand = cand.stopId === config.stopId
+                  return (
+                    <button
+                      key={cand.stopId}
+                      type="button"
+                      onClick={() => onSelectStopOverride(cand)}
+                      className={`font-tabular inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition active:scale-95 ${
+                        isActiveCand
+                          ? 'bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      <span>{cand.stopName}</span>
+                      <span
+                        className={
+                          isActiveCand
+                            ? 'text-sky-100 dark:text-slate-900'
+                            : 'text-slate-400 dark:text-slate-400'
+                        }
+                      >
+                        {formatDistance(cand.distanceMeters)}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="mb-2 flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
               <Footprints className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />

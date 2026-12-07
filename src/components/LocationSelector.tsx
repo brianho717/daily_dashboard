@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, LocateFixed, MapPin, RotateCcw, Sparkles } from 'lucide-react'
 import type {
   DepartureRegion,
@@ -11,7 +11,7 @@ import { DEPARTURE_REGIONS, formatDistance, haversineDistanceMeters } from '../u
 interface LocationSelectorProps {
   locations: LocationConfig[]
   selectedLocationIds: string[]
-  onToggleLocation: (locationId: string) => void
+  onApplyLocations: (locationIds: string[]) => void
   onResetLocations: () => void
   showRegions: boolean
   activeRegion: DepartureRegion
@@ -25,7 +25,7 @@ interface LocationSelectorProps {
 export function LocationSelector({
   locations,
   selectedLocationIds,
-  onToggleLocation,
+  onApplyLocations,
   onResetLocations,
   showRegions,
   activeRegion,
@@ -36,17 +36,55 @@ export function LocationSelector({
   totalRouteCount,
 }: LocationSelectorProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [draftIds, setDraftIds] = useState<string[]>([])
+  const draftIdsRef = useRef<string[]>([])
   const dropdownRef = useRef<HTMLDivElement>(null)
+
+  const commitAndClose = useCallback(() => {
+    const picked = draftIdsRef.current
+    if (picked.length > 0) {
+      onApplyLocations(picked)
+    }
+    draftIdsRef.current = []
+    setDraftIds([])
+    setDropdownOpen(false)
+  }, [onApplyLocations])
+
+  const cancelAndClose = useCallback(() => {
+    draftIdsRef.current = []
+    setDraftIds([])
+    setDropdownOpen(false)
+  }, [])
+
+  const toggleDropdown = () => {
+    if (dropdownOpen) {
+      commitAndClose()
+    } else {
+      draftIdsRef.current = []
+      setDraftIds([])
+      setDropdownOpen(true)
+    }
+  }
+
+  const toggleDraftLocation = (locationId: string) => {
+    setDraftIds((prev) => {
+      const next = prev.includes(locationId)
+        ? prev.filter((id) => id !== locationId)
+        : [...prev, locationId]
+      draftIdsRef.current = next
+      return next
+    })
+  }
 
   useEffect(() => {
     if (!dropdownOpen) return
     const handlePointerDown = (e: MouseEvent | TouchEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setDropdownOpen(false)
+        commitAndClose()
       }
     }
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDropdownOpen(false)
+      if (e.key === 'Escape') cancelAndClose()
     }
     document.addEventListener('mousedown', handlePointerDown)
     document.addEventListener('touchstart', handlePointerDown)
@@ -56,7 +94,7 @@ export function LocationSelector({
       document.removeEventListener('touchstart', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [dropdownOpen])
+  }, [dropdownOpen, commitAndClose, cancelAndClose])
 
   // Filter & sort by proximity when region filtering is active
   const visibleLocations = showRegions
@@ -126,7 +164,7 @@ export function LocationSelector({
                 aria-checked={isSelected}
                 disabled={count === 0}
                 onClick={() => {
-                  setDropdownOpen(false)
+                  cancelAndClose()
                   onSelectRegion(region)
                 }}
                 className={`relative flex min-h-[36px] items-center justify-center gap-1 rounded-xl px-2 text-xs font-semibold transition-all active:scale-[0.97] disabled:opacity-40 ${
@@ -152,7 +190,7 @@ export function LocationSelector({
         </div>
       )}
 
-      {/* Multi-Select Location Dropdown (2-line full display, no text clipping) */}
+      {/* Multi-Select Location Dropdown (start fresh on open, apply on close) */}
       <div ref={dropdownRef} className="relative">
         <button
           id="location-dropdown"
@@ -160,7 +198,7 @@ export function LocationSelector({
           aria-haspopup="listbox"
           aria-expanded={dropdownOpen}
           aria-label="選擇路線起點與目的地（可多選）"
-          onClick={() => setDropdownOpen((prev) => !prev)}
+          onClick={toggleDropdown}
           className={`surface-card flex min-h-[52px] w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left transition-colors ${
             dropdownOpen ? 'ring-2 ring-sky-500/45' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'
           }`}
@@ -216,15 +254,17 @@ export function LocationSelector({
             {/* Dropdown Sticky Action Bar */}
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/90 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/90">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                可多選（已選 {selectedLocations.length} 項）
+                {draftIds.length > 0
+                  ? `已選取 ${draftIds.length} 項（關閉即套用）`
+                  : '點選所需路線（可多選）'}
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   id="location-reset-all-btn"
                   type="button"
                   onClick={() => {
+                    cancelAndClose()
                     onResetLocations()
-                    setDropdownOpen(false)
                   }}
                   className="inline-flex items-center gap-1 rounded-lg bg-slate-200/80 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-300/80 active:scale-95 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
@@ -234,7 +274,7 @@ export function LocationSelector({
                 <button
                   id="location-done-btn"
                   type="button"
-                  onClick={() => setDropdownOpen(false)}
+                  onClick={commitAndClose}
                   className="rounded-lg bg-sky-600 px-2.5 py-1 text-xs font-bold text-white transition hover:bg-sky-700 active:scale-95 dark:bg-sky-500 dark:text-slate-950"
                 >
                   完成
@@ -245,17 +285,18 @@ export function LocationSelector({
             {/* Scrollable Options */}
             <div className="flex-1 overflow-y-auto p-1.5">
               {visibleLocations.map((loc) => {
-                const isSelected = selectedLocationIds.includes(loc.id)
+                const isPicked = draftIds.includes(loc.id)
+                const isCurrentlyActive = selectedLocationIds.includes(loc.id)
                 const distText = getDistanceText(loc)
                 return (
                   <button
                     key={loc.id}
                     type="button"
                     role="option"
-                    aria-selected={isSelected}
-                    onClick={() => onToggleLocation(loc.id)}
+                    aria-selected={isPicked}
+                    onClick={() => toggleDraftLocation(loc.id)}
                     className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition ${
-                      isSelected
+                      isPicked
                         ? 'bg-sky-50 text-sky-900 dark:bg-sky-500/15 dark:text-sky-100'
                         : 'text-slate-800 hover:bg-slate-100/80 dark:text-slate-200 dark:hover:bg-slate-800/70'
                     }`}
@@ -263,16 +304,23 @@ export function LocationSelector({
                     <span
                       aria-hidden="true"
                       className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-md border transition ${
-                        isSelected
+                        isPicked
                           ? 'border-sky-600 bg-sky-600 text-white dark:border-sky-400 dark:bg-sky-400 dark:text-slate-950'
                           : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900'
                       }`}
                     >
-                      {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                      {isPicked && <Check className="h-3 w-3 stroke-[3]" />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm leading-snug font-semibold break-words">
-                        {loc.name}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-sm leading-snug font-semibold break-words">
+                          {loc.name}
+                        </span>
+                        {isCurrentlyActive && !isPicked && (
+                          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                            現正顯示
+                          </span>
+                        )}
                       </div>
                       <div className="font-tabular mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500 dark:text-slate-400">
                         <span>{loc.routes.length} 條路線</span>

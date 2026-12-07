@@ -228,17 +228,6 @@ export function WeatherHeader({
 
         <div className="flex shrink-0 items-center gap-1.5">
           <button
-            id="settings-btn"
-            type="button"
-            onClick={onOpenSettings}
-            aria-label="開啟設定"
-            title="開啟設定"
-            className="surface-card flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            <Settings className="h-4 w-4" />
-          </button>
-
-          <button
             id="theme-toggle-btn"
             type="button"
             onClick={onToggleTheme}
@@ -247,6 +236,17 @@ export function WeatherHeader({
             className="surface-card flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+
+          <button
+            id="settings-btn"
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="開啟設定"
+            title="開啟設定"
+            className="surface-card flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <Settings className="h-4 w-4" />
           </button>
         </div>
       </div>

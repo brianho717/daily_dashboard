@@ -384,7 +384,7 @@ export function SettingsModal({
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              計入穿鞋、等電梯與過馬路時間。有定位時疊加於 GPS 步行時間；無定位時直接以此時間評估能否趕上首班車。
+              計入穿鞋、等電梯與過馬路時間。有定位時疊加於 GPS 步行時間；無定位時直接以此時間評估能否趕上下一班。
             </p>
             <div
               role="radiogroup"

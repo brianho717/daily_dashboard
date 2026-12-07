@@ -184,7 +184,7 @@ export function evaluateCatchability(
       bufferMinutes: safeBuffer,
       totalMinutes,
       distanceText,
-      label: '趕得上首班車',
+      label: '趕得上下一班',
       perArrival,
     }
   }
@@ -196,7 +196,7 @@ export function evaluateCatchability(
       bufferMinutes: safeBuffer,
       totalMinutes,
       distanceText,
-      label: '要快步趕首班',
+      label: '要快步趕下一班',
       perArrival,
     }
   }
@@ -205,9 +205,9 @@ export function evaluateCatchability(
   if (nextCatchable) {
     const ordinal =
       nextCatchable.index === 1
-        ? '下二班'
+        ? '第二班'
         : nextCatchable.index === 2
-          ? '下三班'
+          ? '第三班'
           : `第 ${nextCatchable.index + 1} 班`
     return {
       status: 'miss_next_ok',
@@ -218,8 +218,8 @@ export function evaluateCatchability(
       distanceText,
       label:
         nextCatchable.status === 'hurry'
-          ? `趕不及首班，可快步趕${ordinal}（${nextCatchable.minutes} 分鐘）`
-          : `趕不及首班，可搭${ordinal}（${nextCatchable.minutes} 分鐘）`,
+          ? `趕不及下一班，可快步趕${ordinal}（${nextCatchable.minutes} 分鐘）`
+          : `趕不及下一班，可搭${ordinal}（${nextCatchable.minutes} 分鐘）`,
       perArrival,
     }
   }

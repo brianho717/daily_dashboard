@@ -19,9 +19,14 @@ import {
   Wind,
 } from 'lucide-react'
 import { getHkoIconDescription } from '../services/weatherApi'
-import type { AirQualityTone, UserLocationInfo, WeatherData } from '../types/dashboard'
+import type { AirQualityTone, TabId, UserLocationInfo, WeatherData } from '../types/dashboard'
 import { getHongKongHolidayInfo, getLunarAndSolarTermInfo } from '../utils/calendar'
-import { formatHongKongDate, formatTimeWithSeconds, getHongKongDateParts } from '../utils/time'
+import {
+  formatHongKongDate,
+  formatTimeWithSeconds,
+  getAppModeInfo,
+  getHongKongDateParts,
+} from '../utils/time'
 
 interface WeatherHeaderProps {
   weather: WeatherData | null
@@ -31,6 +36,8 @@ interface WeatherHeaderProps {
   isDark: boolean
   onToggleTheme: () => void
   onOpenSettings: () => void
+  scheduledTab: TabId
+  isOnLeave: boolean
 }
 
 function WeatherGlyph({
@@ -129,6 +136,8 @@ export function WeatherHeader({
   isDark,
   onToggleTheme,
   onOpenSettings,
+  scheduledTab,
+  isOnLeave,
 }: WeatherHeaderProps) {
   const [now, setNow] = useState(() => new Date())
   const [forecastExpanded, setForecastExpanded] = useState(false)
@@ -149,6 +158,25 @@ export function WeatherHeader({
   const holidayInfo = getHongKongHolidayInfo(now, 3)
   const conditionText = weather ? getHkoIconDescription(weather.iconCode) : null
   const atmosphere = getAtmosphereClasses(weather?.iconCode ?? null, hour)
+  const modeInfo = getAppModeInfo(scheduledTab, isOnLeave)
+
+  const modeBadgeClasses =
+    modeInfo.key === 'leave'
+      ? 'bg-amber-100/90 text-amber-800 ring-1 ring-amber-200/80 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-400/25'
+      : modeInfo.key === 'work'
+        ? 'bg-sky-100/90 text-sky-800 ring-1 ring-sky-200/80 dark:bg-sky-500/20 dark:text-sky-300 dark:ring-sky-400/25'
+        : modeInfo.key === 'home'
+          ? 'bg-indigo-100/90 text-indigo-800 ring-1 ring-indigo-200/80 dark:bg-indigo-500/20 dark:text-indigo-300 dark:ring-indigo-400/25'
+          : 'bg-emerald-100/80 text-emerald-800 ring-1 ring-emerald-200/80 dark:bg-emerald-500/20 dark:text-emerald-300 dark:ring-emerald-400/25'
+
+  const modeDotClasses =
+    modeInfo.key === 'leave'
+      ? 'bg-amber-500 dark:bg-amber-400'
+      : modeInfo.key === 'work'
+        ? 'bg-sky-500 dark:bg-sky-400'
+        : modeInfo.key === 'home'
+          ? 'bg-indigo-500 dark:bg-indigo-400'
+          : 'bg-emerald-500 dark:bg-emerald-400'
 
   const solarTermBadge = lunarInfo.todayTerm
     ? `今日節氣：${lunarInfo.todayTerm}`
@@ -171,9 +199,9 @@ export function WeatherHeader({
 
   return (
     <header className="pt-3 pb-2.5 space-y-2">
-      {/* Top App Bar: App Title (出行助手) + Settings & Theme Icons */}
+      {/* Top App Bar: App Title (出行助手) + Current Mode Badge + Settings & Theme Icons */}
       <div className="flex items-center justify-between gap-2 pb-0.5">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex min-w-0 items-center gap-2">
           <img
             src="./icon.svg"
             alt=""
@@ -183,6 +211,19 @@ export function WeatherHeader({
           <h1 className="truncate text-[19px] font-extrabold tracking-tight text-slate-900 dark:text-white">
             出行助手
           </h1>
+          <button
+            id="current-mode-badge"
+            type="button"
+            onClick={onOpenSettings}
+            title="點擊切換或設定模式"
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold transition active:scale-95 ${modeBadgeClasses}`}
+          >
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full ${modeDotClasses}`}
+            />
+            {modeInfo.label}
+          </button>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">

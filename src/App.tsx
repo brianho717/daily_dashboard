@@ -33,7 +33,13 @@ import {
   getNearbySuggestions,
   haversineDistanceMeters,
 } from './utils/location'
-import { getDefaultTabByTime } from './utils/time'
+import {
+  DEFAULT_HOME_TIME_RANGE,
+  DEFAULT_WORK_DAYS,
+  DEFAULT_WORK_TIME_RANGE,
+  getDefaultTabByTime,
+  validateCommuteTimeRanges,
+} from './utils/time'
 
 const config = rawConfig as DashboardConfig
 const LOCATION_STORAGE_KEY = 'daily_dashboard_selected_locations_v1'
@@ -44,6 +50,11 @@ const DEFAULT_SETTINGS: UserSettings = {
   bufferMinutes: 2,
   refreshIntervalSeconds: config.refreshIntervalSeconds,
   weatherStationMode: 'auto',
+  workTimeRange: DEFAULT_WORK_TIME_RANGE,
+  homeTimeRange: DEFAULT_HOME_TIME_RANGE,
+  workDays: DEFAULT_WORK_DAYS,
+  holidayAutoCommon: true,
+  isOnLeave: false,
 }
 
 function loadSavedSettings(): UserSettings {
@@ -66,10 +77,38 @@ function loadSavedSettings(): UserSettings {
       typeof parsed.weatherStationMode === 'string' && parsed.weatherStationMode.trim()
         ? parsed.weatherStationMode
         : 'auto'
+    const candidateWork = parsed.workTimeRange
+    const candidateHome = parsed.homeTimeRange
+    const hasValidSchedule =
+      candidateWork &&
+      candidateHome &&
+      validateCommuteTimeRanges(candidateWork, candidateHome) === null
+    const workDays = Array.isArray(parsed.workDays)
+      ? Array.from(
+          new Set(
+            parsed.workDays.filter(
+              (d): d is number => typeof d === 'number' && Number.isInteger(d) && d >= 0 && d <= 6,
+            ),
+          ),
+        ).sort((a, b) => a - b)
+      : DEFAULT_WORK_DAYS
+    const holidayAutoCommon =
+      typeof parsed.holidayAutoCommon === 'boolean'
+        ? parsed.holidayAutoCommon
+        : DEFAULT_SETTINGS.holidayAutoCommon
+    const isOnLeave =
+      typeof parsed.isOnLeave === 'boolean'
+        ? parsed.isOnLeave
+        : DEFAULT_SETTINGS.isOnLeave
     return {
       bufferMinutes: buffer,
       refreshIntervalSeconds: refresh,
       weatherStationMode: stationMode,
+      workTimeRange: hasValidSchedule ? candidateWork : DEFAULT_WORK_TIME_RANGE,
+      homeTimeRange: hasValidSchedule ? candidateHome : DEFAULT_HOME_TIME_RANGE,
+      workDays,
+      holidayAutoCommon,
+      isOnLeave,
     }
   } catch {
     return DEFAULT_SETTINGS
@@ -121,7 +160,13 @@ export function App() {
   const [settings, setSettings] = useState<UserSettings>(loadSavedSettings)
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false)
 
-  const [activeTabId, setActiveTabId] = useState<TabId>(() => getDefaultTabByTime())
+  const [scheduledTab, setScheduledTab] = useState<TabId>(() =>
+    getDefaultTabByTime(loadSavedSettings()),
+  )
+  const lastScheduledTabRef = useRef<TabId>(scheduledTab)
+  const [activeTabId, setActiveTabId] = useState<TabId>(() =>
+    getDefaultTabByTime(loadSavedSettings()),
+  )
   const [selectedLocations, setSelectedLocations] = useState<Record<TabId, string>>(
     getInitialSelectedLocations,
   )
@@ -327,7 +372,7 @@ export function App() {
     return null
   }, [settings.weatherStationMode, userLocation])
 
-  // Compute nearest route suggestions for any region-enabled tab (下班 & 常用) when GPS is available
+  // Compute nearest route suggestions for any region-enabled tab (收工 & 常用) when GPS is available
   const nearbySuggestions = useMemo<NearbySuggestion[]>(() => {
     if (
       !showRegions ||
@@ -520,19 +565,69 @@ export function App() {
 
   const refreshInterval = settings.refreshIntervalSeconds
 
-  const handleUpdateSettings = useCallback((next: UserSettings) => {
-    setSettings(next)
-    setSecondsLeft(next.refreshIntervalSeconds)
-    try {
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next))
-    } catch {
-      // ignore
-    }
-  }, [])
+  const handleUpdateSettings = useCallback(
+    (next: UserSettings) => {
+      const workDaysChanged =
+        settings.workDays.length !== next.workDays.length ||
+        settings.workDays.some((d, i) => d !== next.workDays[i])
+      const scheduleChanged =
+        settings.workTimeRange.start !== next.workTimeRange.start ||
+        settings.workTimeRange.end !== next.workTimeRange.end ||
+        settings.homeTimeRange.start !== next.homeTimeRange.start ||
+        settings.homeTimeRange.end !== next.homeTimeRange.end ||
+        workDaysChanged ||
+        settings.holidayAutoCommon !== next.holidayAutoCommon ||
+        settings.isOnLeave !== next.isOnLeave
+      setSettings(next)
+      setSecondsLeft(next.refreshIntervalSeconds)
+      if (scheduleChanged) {
+        const nextScheduled = getDefaultTabByTime(next)
+        lastScheduledTabRef.current = nextScheduled
+        setScheduledTab(nextScheduled)
+        setActiveTabId(nextScheduled)
+        setExpandedRouteId(null)
+        setEtaLoading(true)
+      }
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next))
+      } catch {
+        // ignore
+      }
+    },
+    [settings],
+  )
 
   const handleResetSettings = useCallback(() => {
     handleUpdateSettings(DEFAULT_SETTINGS)
   }, [handleUpdateSettings])
+
+  // Auto-switch tab when current HK time crosses into a new commute period
+  useEffect(() => {
+    const syncScheduledTab = () => {
+      const nextScheduled = getDefaultTabByTime(settings)
+      if (nextScheduled !== lastScheduledTabRef.current) {
+        lastScheduledTabRef.current = nextScheduled
+        setScheduledTab(nextScheduled)
+        setActiveTabId(nextScheduled)
+        setExpandedRouteId(null)
+        setEtaLoading(true)
+        setSecondsLeft(refreshInterval)
+      }
+    }
+
+    const timer = window.setInterval(syncScheduledTab, 15_000)
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncScheduledTab()
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [settings, refreshInterval])
 
   const triggerRefresh = useCallback(() => {
     setEtaLoading(true)
@@ -723,6 +818,8 @@ export function App() {
         isDark={isDark}
         onToggleTheme={handleToggleTheme}
         onOpenSettings={() => setSettingsOpen(true)}
+        scheduledTab={scheduledTab}
+        isOnLeave={settings.isOnLeave}
       />
 
       <main className="flex-1">
@@ -797,6 +894,7 @@ export function App() {
       <SettingsModal
         open={settingsOpen}
         settings={settings}
+        scheduledTab={scheduledTab}
         onChange={handleUpdateSettings}
         onReset={handleResetSettings}
         onClose={() => setSettingsOpen(false)}

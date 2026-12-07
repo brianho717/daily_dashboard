@@ -162,11 +162,21 @@ export function evaluateCatchability(
   const distanceText = hasGps ? formatDistance(distanceMeters) : null
   const mode = hasGps ? 'gps_plus_buffer' : 'buffer_only'
 
-  const firstEta = validMinutes[0]
-  const secondEta = validMinutes[1] ?? null
-  const margin = firstEta - totalMinutes
+  const perArrival: import('../types/dashboard').ArrivalCatchInfo[] = validMinutes.map(
+    (minutes, index) => {
+      const margin = minutes - totalMinutes
+      if (margin >= 2) {
+        return { index, minutes, status: 'comfortable', shortLabel: '可趕上' }
+      }
+      if (margin >= 0) {
+        return { index, minutes, status: 'hurry', shortLabel: '要快步' }
+      }
+      return { index, minutes, status: 'miss', shortLabel: '趕不及' }
+    },
+  )
 
-  if (margin >= 2) {
+  const first = perArrival[0]
+  if (first.status === 'comfortable') {
     return {
       status: 'comfortable',
       mode,
@@ -175,9 +185,10 @@ export function evaluateCatchability(
       totalMinutes,
       distanceText,
       label: '趕得上首班車',
+      perArrival,
     }
   }
-  if (margin >= 0) {
+  if (first.status === 'hurry') {
     return {
       status: 'hurry',
       mode,
@@ -185,10 +196,19 @@ export function evaluateCatchability(
       bufferMinutes: safeBuffer,
       totalMinutes,
       distanceText,
-      label: '要快步趕車',
+      label: '要快步趕首班',
+      perArrival,
     }
   }
-  if (secondEta !== null && secondEta >= totalMinutes) {
+
+  const nextCatchable = perArrival.slice(1).find((a) => a.status !== 'miss')
+  if (nextCatchable) {
+    const ordinal =
+      nextCatchable.index === 1
+        ? '下二班'
+        : nextCatchable.index === 2
+          ? '下三班'
+          : `第 ${nextCatchable.index + 1} 班`
     return {
       status: 'miss_next_ok',
       mode,
@@ -196,9 +216,14 @@ export function evaluateCatchability(
       bufferMinutes: safeBuffer,
       totalMinutes,
       distanceText,
-      label: `趕不及首班，可搭下班（${secondEta} 分鐘）`,
+      label:
+        nextCatchable.status === 'hurry'
+          ? `趕不及首班，可快步趕${ordinal}（${nextCatchable.minutes} 分鐘）`
+          : `趕不及首班，可搭${ordinal}（${nextCatchable.minutes} 分鐘）`,
+      perArrival,
     }
   }
+
   return {
     status: 'miss',
     mode,
@@ -207,6 +232,7 @@ export function evaluateCatchability(
     totalMinutes,
     distanceText,
     label: '較難趕上近期班次',
+    perArrival,
   }
 }
 

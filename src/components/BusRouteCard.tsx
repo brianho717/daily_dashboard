@@ -290,10 +290,17 @@ export function BusRouteCard({
                 <span className="font-medium text-slate-400 dark:text-slate-500">後續</span>
                 {secondary.map((item, idx) => {
                   const label = formatMinutesLabel(item)
+                  const arrivalCatch = catchAssessment?.perArrival[idx + 1] ?? null
+                  const arrivalCatchStyle =
+                    arrivalCatch?.status === 'comfortable'
+                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                      : arrivalCatch?.status === 'hurry'
+                        ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
+                        : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
                   return (
                     <div
                       key={item.etaSeq}
-                      className="font-tabular inline-flex items-baseline gap-1 text-slate-700 dark:text-slate-300"
+                      className="font-tabular inline-flex items-center gap-1 text-slate-700 dark:text-slate-300"
                     >
                       <span className="text-xs text-slate-400 dark:text-slate-500">
                         #{idx + 2}
@@ -304,6 +311,13 @@ export function BusRouteCard({
                       {item.clockTime && (
                         <span className="text-slate-400 dark:text-slate-500">
                           · {item.clockTime}
+                        </span>
+                      )}
+                      {arrivalCatch && (
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${arrivalCatchStyle}`}
+                        >
+                          {arrivalCatch.shortLabel}
                         </span>
                       )}
                     </div>

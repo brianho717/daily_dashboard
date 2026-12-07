@@ -608,8 +608,8 @@
     },
     {
       "id": "commute_to_work",
-      "label": "上班",
-      "shortLabel": "上班",
+      "label": "返工",
+      "shortLabel": "返工",
       "locations": [
         {
           "id": "work-lck",
@@ -814,13 +814,33 @@
           ],
           "lat": 22.289862,
           "lng": 113.939616
+        },
+        {
+          "id": "work-central",
+          "name": "沙田第一城>中環",
+          "routes": [
+            {
+              "id": "work-central-88r",
+              "company": "CTB",
+              "route": "88R",
+              "stopId": "001943",
+              "stopName": "沙田第一城",
+              "direction": "O",
+              "destinationLabel": "往 中環方向",
+              "fare": "$23.6",
+              "stopLat": 22.386286,
+              "stopLng": 114.202507
+            }
+          ],
+          "lat": 22.386286,
+          "lng": 114.202507
         }
       ]
     },
     {
       "id": "commute_home",
-      "label": "下班",
-      "shortLabel": "下班",
+      "label": "收工",
+      "shortLabel": "收工",
       "locations": [
         {
           "id": "home-lck",

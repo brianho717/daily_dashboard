@@ -109,6 +109,14 @@ export interface WeatherData {
 }
 
 export type CatchStatus = 'comfortable' | 'hurry' | 'miss_next_ok' | 'miss'
+export type SingleArrivalCatchStatus = 'comfortable' | 'hurry' | 'miss'
+
+export interface ArrivalCatchInfo {
+  index: number
+  minutes: number
+  status: SingleArrivalCatchStatus
+  shortLabel: string
+}
 
 export interface CatchAssessment {
   status: CatchStatus
@@ -118,12 +126,23 @@ export interface CatchAssessment {
   totalMinutes: number
   distanceText: string | null
   label: string
+  perArrival: ArrivalCatchInfo[]
+}
+
+export interface TimeRange {
+  start: string // HH:MM (24-hour)
+  end: string   // HH:MM (24-hour)
 }
 
 export interface UserSettings {
   bufferMinutes: number
   refreshIntervalSeconds: number
   weatherStationMode: string
+  workTimeRange: TimeRange
+  homeTimeRange: TimeRange
+  workDays: number[] // 0 = Sun, 1 = Mon, ..., 6 = Sat
+  holidayAutoCommon: boolean
+  isOnLeave: boolean
 }
 
 export interface BusEtaArrival {

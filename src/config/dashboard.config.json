@@ -370,6 +370,27 @@
           "lng": 114.201794
         },
         {
+          "id": "common-tp-to-c1",
+          "name": "大埔>沙田第一城",
+          "routes": [
+            {
+              "id": "common-tp-c1-b8",
+              "company": "CTB",
+              "route": "B8",
+              "stopId": "002023",
+              "stopName": "寶鄉街",
+              "direction": "I",
+              "destinationLabel": "往 大圍方向（經沙田第一城）",
+              "fare": "$14.6",
+              "stopLat": 22.449296,
+              "stopLng": 114.166977
+            }
+          ],
+          "departureRegion": "新界",
+          "lat": 22.449296,
+          "lng": 114.166977
+        },
+        {
           "id": "common-tw-to-c1",
           "name": "荃灣>沙田第一城",
           "routes": [

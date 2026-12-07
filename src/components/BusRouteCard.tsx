@@ -99,9 +99,7 @@ export function BusRouteCard({
       ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
       : catchAssessment?.status === 'hurry'
         ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
-        : catchAssessment?.status === 'miss_next_ok'
-          ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'
-          : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
+        : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
 
   const effectiveStopLat = resolvedStop?.stopLat ?? config.stopLat ?? stopLat
   const effectiveStopLng = resolvedStop?.stopLng ?? config.stopLng ?? stopLng
@@ -231,9 +229,13 @@ export function BusRouteCard({
                     className={`font-tabular leading-none font-extrabold tracking-tight ${
                       primaryDisplay.unit ? 'text-[28px]' : 'py-1 text-[18px]'
                     } ${
-                      primaryDisplay.urgent
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-slate-900 dark:text-white'
+                      catchAssessment?.perArrival[0]?.status === 'miss'
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : catchAssessment?.perArrival[0]?.status === 'hurry'
+                          ? 'text-amber-600 dark:text-amber-400'
+                          : primaryDisplay.urgent
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-slate-900 dark:text-white'
                     }`}
                   >
                     {primaryDisplay.value}
@@ -271,22 +273,22 @@ export function BusRouteCard({
           </div>
         </div>
 
-        {/* Walking + Door Buffer Catchability Assessment */}
+        {/* Walking + Door Buffer Catchability Assessment (2 lines, no truncation) */}
         {catchAssessment && (
           <div
-            className={`mt-2.5 flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold ${catchStyle}`}
+            className={`mt-2.5 flex flex-col gap-0.5 rounded-xl px-3 py-2 text-xs font-semibold ${catchStyle}`}
           >
-            <span className="inline-flex min-w-0 items-center gap-1.5">
+            <div className="inline-flex items-center gap-1.5 opacity-90">
               <Footprints className="h-3.5 w-3.5 shrink-0" />
-              <span className="font-tabular truncate">
+              <span className="font-tabular">
                 {catchAssessment.mode === 'gps_plus_buffer'
                   ? catchAssessment.gpsWalkMinutes === 0
                     ? `已在車站旁（預留緩衝 ${catchAssessment.bufferMinutes} 分鐘）`
                     : `需約 ${catchAssessment.totalMinutes} 分鐘（步 ${catchAssessment.gpsWalkMinutes} + 緩衝 ${catchAssessment.bufferMinutes}）`
                   : `預留出門 ${catchAssessment.bufferMinutes} 分鐘`}
               </span>
-            </span>
-            <span className="shrink-0">{catchAssessment.label}</span>
+            </div>
+            <div className="pl-5 font-bold">{catchAssessment.label}</div>
           </div>
         )}
 

@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { LocateFixed } from 'lucide-react'
 import rawConfig from './config/dashboard.config.json'
+import { BottomNav, type BottomSectionId } from './components/BottomNav'
 import { BusRouteCard } from './components/BusRouteCard'
 import { LocationSelector } from './components/LocationSelector'
 import { RefreshBar } from './components/RefreshBar'
 import { SettingsModal } from './components/SettingsModal'
 import { TabBar } from './components/TabBar'
+import { TopAppBar } from './components/TopAppBar'
 import { WeatherHeader } from './components/WeatherHeader'
 import { fetchLocationEtas } from './services/busApi'
 import { findNearbyStopsOnRoute } from './services/routeStopsApi'
@@ -168,6 +171,7 @@ export function App() {
   )
   const [settings, setSettings] = useState<UserSettings>(loadSavedSettings)
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false)
+  const [activeSection, setActiveSection] = useState<BottomSectionId>('transit')
 
   const [scheduledTab, setScheduledTab] = useState<TabId>(() =>
     getDefaultTabByTime(loadSavedSettings()),
@@ -940,13 +944,25 @@ export function App() {
     [refreshInterval],
   )
 
+  const handleChangeSection = useCallback((section: BottomSectionId) => {
+    setActiveSection(section)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [])
+
+  const locationStatusText =
+    userLocation.status === 'locating'
+      ? '正在取得現時位置…'
+      : userLocation.status === 'located'
+        ? userLocation.isOutsideHk
+          ? `香港以外（最近：${userLocation.region}）`
+          : `${userLocation.region} · ${userLocation.district}`
+        : userLocation.status === 'denied'
+          ? '未允許定位權限'
+          : '未能取得定位'
+
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-[calc(env(safe-area-inset-bottom)+24px)]">
-      <WeatherHeader
-        weather={weather}
-        weatherLoading={weatherLoading}
-        userLocation={userLocation}
-        onRetryLocate={() => locateUser(true)}
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-[calc(env(safe-area-inset-bottom)+88px)]">
+      <TopAppBar
         isDark={isDark}
         onToggleTheme={handleToggleTheme}
         onOpenSettings={() => setSettingsOpen(true)}
@@ -955,78 +971,117 @@ export function App() {
       />
 
       <main className="flex-1">
-        <div className="mb-1.5 px-1 pt-1">
-          <span className="text-xs font-bold tracking-wider text-slate-400 uppercase dark:text-slate-500">
-            交通資訊
-          </span>
-        </div>
-
-        <div className="sticky top-0 z-10 -mx-4 bg-[#f4f5f7]/90 px-4 pt-1 pb-2 backdrop-blur-md transition-colors dark:bg-[#0b0f17]/90">
-          <TabBar
-            tabs={config.tabs}
-            activeTabId={activeTab.id}
-            onSelectTab={handleSelectTab}
-          />
-          <LocationSelector
-            locations={activeTab.locations}
-            selectedLocationIds={activeLocations.map((l) => l.id)}
-            onToggleLocation={handleToggleLocation}
-            onResetLocations={handleResetLocations}
-            showRegions={showRegions}
-            activeRegion={activeRegion}
-            onSelectRegion={handleSelectRegion}
+        {activeSection === 'weather' ? (
+          <WeatherHeader
+            weather={weather}
+            weatherLoading={weatherLoading}
             userLocation={userLocation}
-            nearbySuggestions={nearbySuggestions}
-            onSelectSuggestion={handleSelectSuggestion}
-            totalRouteCount={effectiveRoutes.length}
+            onRetryLocate={() => locateUser(true)}
           />
-        </div>
+        ) : (
+          <>
+            <div className="mb-1.5 flex items-center justify-between px-1 pt-1">
+              <span className="text-xs font-bold tracking-wider text-slate-400 uppercase dark:text-slate-500">
+                交通資訊
+              </span>
+              <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                <LocateFixed
+                  className={`h-3 w-3 shrink-0 ${
+                    userLocation.status === 'located'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : userLocation.status === 'locating'
+                        ? 'animate-pulse text-sky-500'
+                        : 'text-slate-400 dark:text-slate-500'
+                  }`}
+                />
+                <span className="max-w-[165px] truncate font-medium">
+                  {locationStatusText}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => locateUser(true)}
+                  disabled={userLocation.status === 'locating'}
+                  className="font-semibold text-sky-600 transition hover:underline disabled:opacity-50 dark:text-sky-400"
+                >
+                  {userLocation.status === 'locating' ? '定位中' : '重定'}
+                </button>
+              </div>
+            </div>
 
-        <RefreshBar
-          routeCount={effectiveRoutes.length}
-          lastUpdated={lastUpdated}
-          secondsUntilRefresh={secondsLeft}
-          isRefreshing={etaLoading}
-          onRefresh={triggerRefresh}
-        />
-
-        <section
-          aria-label={`${activeTab.label} - ${activeLocations.map((l) => l.name).join('、')} 巴士到站時間`}
-          className="space-y-3"
-        >
-          {sortedResults.map((result, idx) => {
-            const parentLoc = routeLocationById[result.config.id]
-            return (
-              <BusRouteCard
-                key={result.config.id}
-                result={result}
-                loading={etaLoading}
-                index={idx}
-                isFastest={result.config.id === fastestRouteId}
-                isExpanded={expandedRouteId === result.config.id}
-                onToggleExpand={() =>
-                  setExpandedRouteId((prev) =>
-                    prev === result.config.id ? null : result.config.id,
-                  )
-                }
-                distanceMeters={getRouteDistanceMeters(result)}
-                bufferMinutes={settings.bufferMinutes}
-                stopLat={parentLoc?.lat ?? null}
-                stopLng={parentLoc?.lng ?? null}
-                userLocation={userLocation}
-                resolvedStop={resolvedStopsByRouteId[result.config.id] ?? null}
-                onSelectStopOverride={(stop) =>
-                  handleSelectStopOverride(result.config.id, stop)
-                }
+            <div className="sticky top-0 z-10 -mx-4 bg-[#f4f5f7]/90 px-4 pt-1 pb-2 backdrop-blur-md transition-colors dark:bg-[#0b0f17]/90">
+              <TabBar
+                tabs={config.tabs}
+                activeTabId={activeTab.id}
+                onSelectTab={handleSelectTab}
               />
-            )
-          })}
-        </section>
+              <LocationSelector
+                locations={activeTab.locations}
+                selectedLocationIds={activeLocations.map((l) => l.id)}
+                onToggleLocation={handleToggleLocation}
+                onResetLocations={handleResetLocations}
+                showRegions={showRegions}
+                activeRegion={activeRegion}
+                onSelectRegion={handleSelectRegion}
+                userLocation={userLocation}
+                nearbySuggestions={nearbySuggestions}
+                onSelectSuggestion={handleSelectSuggestion}
+                totalRouteCount={effectiveRoutes.length}
+              />
+            </div>
+
+            <RefreshBar
+              routeCount={effectiveRoutes.length}
+              lastUpdated={lastUpdated}
+              secondsUntilRefresh={secondsLeft}
+              isRefreshing={etaLoading}
+              onRefresh={triggerRefresh}
+            />
+
+            <section
+              aria-label={`${activeTab.label} - ${activeLocations.map((l) => l.name).join('、')} 巴士到站時間`}
+              className="space-y-3"
+            >
+              {sortedResults.map((result, idx) => {
+                const parentLoc = routeLocationById[result.config.id]
+                return (
+                  <BusRouteCard
+                    key={result.config.id}
+                    result={result}
+                    loading={etaLoading}
+                    index={idx}
+                    isFastest={result.config.id === fastestRouteId}
+                    isExpanded={expandedRouteId === result.config.id}
+                    onToggleExpand={() =>
+                      setExpandedRouteId((prev) =>
+                        prev === result.config.id ? null : result.config.id,
+                      )
+                    }
+                    distanceMeters={getRouteDistanceMeters(result)}
+                    bufferMinutes={settings.bufferMinutes}
+                    stopLat={parentLoc?.lat ?? null}
+                    stopLng={parentLoc?.lng ?? null}
+                    userLocation={userLocation}
+                    resolvedStop={resolvedStopsByRouteId[result.config.id] ?? null}
+                    onSelectStopOverride={(stop) =>
+                      handleSelectStopOverride(result.config.id, stop)
+                    }
+                  />
+                )
+              })}
+            </section>
+          </>
+        )}
       </main>
 
       <footer className="mt-8 pt-2 text-center text-xs text-slate-400 dark:text-slate-600">
         資料來源：香港天文台 · 九巴 · 城巴 · 嶼巴官方開放數據
       </footer>
+
+      <BottomNav
+        activeSection={activeSection}
+        onChangeSection={handleChangeSection}
+        temperature={weather?.temperature ?? null}
+      />
 
       <SettingsModal
         open={settingsOpen}

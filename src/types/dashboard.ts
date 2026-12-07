@@ -104,7 +104,7 @@ export interface WeatherData {
   humidity: number | null
   airQuality: AirQualityData | null
   warnings: WeatherWarning[]
-  forecast3Days: ForecastDay[]
+  forecast7Days: ForecastDay[]
   updateTime: string | null
 }
 

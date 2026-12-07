@@ -1,6 +1,6 @@
 {
-  "name": "出行助手",
-  "short_name": "出行助手",
+  "name": "出行小幫手",
+  "short_name": "出行小幫手",
   "description": "香港九巴、城巴及嶼巴即時到站時間、步行趕車評估與天文台天氣 Dashboard",
   "start_url": "./",
   "display": "standalone",

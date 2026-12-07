@@ -78,7 +78,7 @@ function shortenWeekday(week: string | undefined): string {
   return week.replace(/^星期/, '週')
 }
 
-const WEATHER_CACHE_KEY = 'daily_dashboard_weather_cache_v2'
+const WEATHER_CACHE_KEY = 'daily_dashboard_weather_cache_v3'
 const WEATHER_CACHE_TTL_MS = 30 * 60 * 1000
 
 interface CachedWeatherEnvelope {
@@ -93,7 +93,7 @@ export function loadCachedWeather(): WeatherData | null {
     const parsed = JSON.parse(raw) as CachedWeatherEnvelope
     if (!parsed?.data || typeof parsed.savedAt !== 'number') return null
     if (Date.now() - parsed.savedAt > WEATHER_CACHE_TTL_MS) return null
-    if (!Array.isArray(parsed.data.forecast3Days)) return null
+    if (!Array.isArray(parsed.data.forecast7Days)) return null
     return parsed.data
   } catch {
     return null
@@ -169,7 +169,7 @@ export async function fetchHkoWeather(
 
   let minTemp: number | null = null
   let maxTemp: number | null = null
-  const forecast3Days: ForecastDay[] = []
+  const forecast7Days: ForecastDay[] = []
 
   if (fndRes.status === 'fulfilled') {
     const list = fndRes.value.weatherForecast ?? []
@@ -181,10 +181,10 @@ export async function fetchHkoWeather(
     maxTemp = todayEntry?.forecastMaxtemp?.value ?? null
 
     const upcoming = list.filter((d) => (d.forecastDate ?? '') > todayYmd)
-    const threeDays = (upcoming.length >= 3 ? upcoming : list.slice(1)).slice(0, 3)
+    const sevenDays = (upcoming.length >= 7 ? upcoming : list.slice(1)).slice(0, 7)
 
-    for (const d of threeDays) {
-      forecast3Days.push({
+    for (const d of sevenDays) {
+      forecast7Days.push({
         dateLabel: formatHkoForecastDate(d.forecastDate),
         weekday: shortenWeekday(d.week),
         iconCode: d.ForecastIcon ?? null,
@@ -236,7 +236,7 @@ export async function fetchHkoWeather(
     humidity,
     airQuality,
     warnings,
-    forecast3Days,
+    forecast7Days,
     updateTime,
   }
 }

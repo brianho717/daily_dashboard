@@ -808,37 +808,19 @@ export function App() {
     [activeTab.id, persistTabLocations, refreshInterval, showRegions],
   )
 
-  const handleToggleLocation = useCallback(
-    (locationId: string) => {
+  const handleApplyLocations = useCallback(
+    (locationIds: string[]) => {
+      const uniqueIds = Array.from(new Set(locationIds))
+      if (uniqueIds.length === 0) return
       if (showRegions) {
         manuallyPickedTabsRef.current.add(activeTab.id)
       }
       setExpandedRouteId(null)
-      setSelectedLocations((prev) => {
-        const current = prev[activeTab.id] ?? []
-        const exists = current.includes(locationId)
-        let nextIds: string[]
-        if (exists) {
-          nextIds = current.filter((id) => id !== locationId)
-          if (nextIds.length === 0) {
-            const fallback = getDefaultLocationForTab()
-            nextIds = fallback ? [fallback.id] : []
-          }
-        } else {
-          nextIds = [...current, locationId]
-        }
-        const next = { ...prev, [activeTab.id]: nextIds }
-        try {
-          localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(next))
-        } catch {
-          // ignore
-        }
-        return next
-      })
+      persistTabLocations(activeTab.id, uniqueIds)
       setEtaLoading(true)
       setSecondsLeft(refreshInterval)
     },
-    [activeTab.id, getDefaultLocationForTab, refreshInterval, showRegions],
+    [activeTab.id, persistTabLocations, refreshInterval, showRegions],
   )
 
   const handleResetLocations = useCallback(() => {
@@ -970,7 +952,7 @@ export function App() {
           <LocationSelector
             locations={activeTab.locations}
             selectedLocationIds={activeLocations.map((l) => l.id)}
-            onToggleLocation={handleToggleLocation}
+            onApplyLocations={handleApplyLocations}
             onResetLocations={handleResetLocations}
             showRegions={showRegions}
             activeRegion={activeRegion}

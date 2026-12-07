@@ -180,24 +180,26 @@ export function BusRouteCard({
                     最快
                   </span>
                 )}
-                {resolvedStop?.isAutoNearest && (
-                  <span className="font-tabular inline-flex items-center gap-0.5 rounded-md bg-teal-50 px-1.5 py-0.5 text-xs font-semibold text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
-                    <LocateFixed className="h-3 w-3" />
-                    最近站
-                    {distanceMeters !== null ? ` ${formatDistance(distanceMeters)}` : ''}
-                  </span>
-                )}
                 {config.stopCode && !isSwitchedStop && (
                   <span className="font-tabular rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     {config.stopCode}
                   </span>
                 )}
-                {config.fare && !isSwitchedStop && (
+                {config.fare && (
                   <span className="font-tabular rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                     {config.fare}
                   </span>
                 )}
               </div>
+              {resolvedStop?.isAutoNearest && (
+                <div className="mt-1">
+                  <span className="font-tabular inline-flex items-center gap-0.5 rounded-md bg-teal-50 px-1.5 py-0.5 text-xs font-semibold text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
+                    <LocateFixed className="h-3 w-3" />
+                    最近站
+                    {distanceMeters !== null ? ` ${formatDistance(distanceMeters)}` : ''}
+                  </span>
+                </div>
+              )}
               <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                 {config.destinationLabel}
               </p>

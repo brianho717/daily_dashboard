@@ -310,20 +310,44 @@ export function App() {
     }
   }, [selectedRouteEntries, userLocation])
 
-  // Resolve active boarding stop (manual override > auto nearest within 1.5km > configured default)
+  // Resolve active boarding stop (manual override > auto nearest within 1.5km if meaningfully closer than default > configured default)
   const resolvedStopsByRouteId = useMemo<Record<string, ResolvedStopInfo>>(() => {
     if (selectedRouteEntries.length === 0) return {}
+    const hasUserCoords =
+      userLocation.status === 'located' &&
+      userLocation.lat !== null &&
+      userLocation.lng !== null
     const map: Record<string, ResolvedStopInfo> = {}
     for (const { route, location } of selectedRouteEntries) {
       const candidates = nearbyRouteCandidates[route.id] ?? []
       const override = manualStopOverrides[route.id]
+      const defaultLat = route.stopLat ?? location.lat ?? null
+      const defaultLng = route.stopLng ?? location.lng ?? null
+
+      // Prefer user's configured default stop when it is already nearby (<= 350m)
+      // or when the alternative stop is not meaningfully closer (< 200m difference),
+      // preventing jittery switches between adjacent stops (e.g. 沙田第一城 vs 置富第一城).
+      const defaultDistance =
+        hasUserCoords &&
+        userLocation.lat !== null &&
+        userLocation.lng !== null &&
+        typeof defaultLat === 'number' &&
+        typeof defaultLng === 'number'
+          ? haversineDistanceMeters(userLocation.lat, userLocation.lng, defaultLat, defaultLng)
+          : null
+      const nearestCandidate = candidates[0] ?? null
+      const shouldAutoSwitch =
+        nearestCandidate !== null &&
+        nearestCandidate.stopId !== route.stopId &&
+        (defaultDistance === null ||
+          (defaultDistance > 350 && defaultDistance - nearestCandidate.distanceMeters >= 200))
 
       if (override === 'default') {
         map[route.id] = {
           stopId: route.stopId,
           stopName: route.stopName,
-          stopLat: route.stopLat ?? location.lat ?? null,
-          stopLng: route.stopLng ?? location.lng ?? null,
+          stopLat: defaultLat,
+          stopLng: defaultLng,
           isAutoNearest: false,
           isManualOverride: false,
           defaultStopName: route.stopName,
@@ -340,13 +364,12 @@ export function App() {
           defaultStopName: route.stopName,
           candidates,
         }
-      } else if (candidates.length > 0 && candidates[0].stopId !== route.stopId) {
-        const nearest = candidates[0]
+      } else if (shouldAutoSwitch) {
         map[route.id] = {
-          stopId: nearest.stopId,
-          stopName: nearest.stopName,
-          stopLat: nearest.lat,
-          stopLng: nearest.lng,
+          stopId: nearestCandidate.stopId,
+          stopName: nearestCandidate.stopName,
+          stopLat: nearestCandidate.lat,
+          stopLng: nearestCandidate.lng,
           isAutoNearest: true,
           isManualOverride: false,
           defaultStopName: route.stopName,
@@ -356,8 +379,8 @@ export function App() {
         map[route.id] = {
           stopId: route.stopId,
           stopName: route.stopName,
-          stopLat: route.stopLat ?? location.lat ?? null,
-          stopLng: route.stopLng ?? location.lng ?? null,
+          stopLat: defaultLat,
+          stopLng: defaultLng,
           isAutoNearest: false,
           isManualOverride: false,
           defaultStopName: route.stopName,
@@ -366,7 +389,7 @@ export function App() {
       }
     }
     return map
-  }, [selectedRouteEntries, manualStopOverrides, nearbyRouteCandidates])
+  }, [selectedRouteEntries, manualStopOverrides, nearbyRouteCandidates, userLocation])
 
   // Effective BusRouteConfig list with resolved stopId/stopName/coords for ETA fetching
   const effectiveRoutes = useMemo<BusRouteConfig[]>(() => {

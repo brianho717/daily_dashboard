@@ -115,33 +115,42 @@ function loadSavedSettings(): UserSettings {
   }
 }
 
-function loadSavedLocations(): Partial<Record<TabId, string>> {
+function loadSavedLocations(): Partial<Record<TabId, string | string[]>> {
   try {
     const raw = localStorage.getItem(LOCATION_STORAGE_KEY)
     if (!raw) return {}
-    return JSON.parse(raw) as Partial<Record<TabId, string>>
+    return JSON.parse(raw) as Partial<Record<TabId, string | string[]>>
   } catch {
     return {}
   }
 }
 
-function getInitialSelectedLocations(): Record<TabId, string> {
+function getInitialSelectedLocations(): Record<TabId, string[]> {
   const saved = loadSavedLocations()
-  const initial = {} as Record<TabId, string>
+  const initial = {} as Record<TabId, string[]>
   for (const tab of config.tabs) {
-    const savedId = saved[tab.id]
-    const valid = tab.locations.some((loc) => loc.id === savedId)
-    initial[tab.id] = valid && savedId ? savedId : tab.locations[0]?.id ?? ''
+    const rawSaved = saved[tab.id]
+    const rawIds = Array.isArray(rawSaved)
+      ? rawSaved
+      : typeof rawSaved === 'string' && rawSaved
+        ? [rawSaved]
+        : []
+    const validIds = Array.from(
+      new Set(rawIds.filter((id) => tab.locations.some((loc) => loc.id === id))),
+    )
+    const defaultId = tab.locations[0]?.id
+    initial[tab.id] = validIds.length > 0 ? validIds : defaultId ? [defaultId] : []
   }
   return initial
 }
 
 function getInitialRegions(
-  initialLocations: Record<TabId, string>,
+  initialLocations: Record<TabId, string[]>,
 ): Record<TabId, DepartureRegion> {
   const regions = {} as Record<TabId, DepartureRegion>
   for (const tab of config.tabs) {
-    const loc = tab.locations.find((l) => l.id === initialLocations[tab.id])
+    const firstId = initialLocations[tab.id]?.[0]
+    const loc = tab.locations.find((l) => l.id === firstId)
     regions[tab.id] = loc?.departureRegion ?? '新界'
   }
   return regions
@@ -167,7 +176,7 @@ export function App() {
   const [activeTabId, setActiveTabId] = useState<TabId>(() =>
     getDefaultTabByTime(loadSavedSettings()),
   )
-  const [selectedLocations, setSelectedLocations] = useState<Record<TabId, string>>(
+  const [selectedLocations, setSelectedLocations] = useState<Record<TabId, string[]>>(
     getInitialSelectedLocations,
   )
   const [activeRegions, setActiveRegions] = useState<Record<TabId, DepartureRegion>>(() =>
@@ -220,15 +229,42 @@ export function App() {
 
   const activeRegion = activeRegions[activeTab.id] ?? '新界'
 
-  const activeLocation = useMemo(() => {
-    const locId = selectedLocations[activeTab.id]
-    return activeTab.locations.find((l) => l.id === locId) ?? activeTab.locations[0]
+  const activeLocations = useMemo<LocationConfig[]>(() => {
+    const locIds = selectedLocations[activeTab.id] ?? []
+    const matched = activeTab.locations.filter((l) => locIds.includes(l.id))
+    if (matched.length > 0) return matched
+    return activeTab.locations[0] ? [activeTab.locations[0]] : []
   }, [activeTab, selectedLocations])
 
-  // Dynamically discover up to 3 closest valid boarding stops (<= 1.5km) along ONLY the defined routes in activeLocation
+  // Deduplicate routes across multiple selected locations by (company, route, direction, stopId)
+  const selectedRouteEntries = useMemo<
+    Array<{ route: BusRouteConfig; location: LocationConfig }>
+  >(() => {
+    const seenKeys = new Set<string>()
+    const entries: Array<{ route: BusRouteConfig; location: LocationConfig }> = []
+    for (const loc of activeLocations) {
+      for (const route of loc.routes) {
+        const dedupeKey = `${route.company}:${route.route}:${route.direction}:${route.stopId}`
+        if (seenKeys.has(dedupeKey)) continue
+        seenKeys.add(dedupeKey)
+        entries.push({ route, location: loc })
+      }
+    }
+    return entries
+  }, [activeLocations])
+
+  const routeLocationById = useMemo<Record<string, LocationConfig>>(() => {
+    const map: Record<string, LocationConfig> = {}
+    for (const { route, location } of selectedRouteEntries) {
+      map[route.id] = location
+    }
+    return map
+  }, [selectedRouteEntries])
+
+  // Dynamically discover up to 3 closest valid boarding stops (<= 1.5km) along ONLY the defined routes in activeLocations
   useEffect(() => {
     if (
-      !activeLocation ||
+      selectedRouteEntries.length === 0 ||
       userLocation.status !== 'located' ||
       userLocation.isOutsideHk ||
       userLocation.lat === null ||
@@ -242,10 +278,10 @@ export function App() {
     const userLng = userLocation.lng
 
     Promise.all(
-      activeLocation.routes.map(async (route) => {
+      selectedRouteEntries.map(async ({ route, location }) => {
         const candidates = await findNearbyStopsOnRoute(
           route,
-          activeLocation.name,
+          location.name,
           userLat,
           userLng,
           controller.signal,
@@ -272,13 +308,13 @@ export function App() {
     return () => {
       controller.abort()
     }
-  }, [activeLocation, userLocation])
+  }, [selectedRouteEntries, userLocation])
 
   // Resolve active boarding stop (manual override > auto nearest within 1.5km > configured default)
   const resolvedStopsByRouteId = useMemo<Record<string, ResolvedStopInfo>>(() => {
-    if (!activeLocation) return {}
+    if (selectedRouteEntries.length === 0) return {}
     const map: Record<string, ResolvedStopInfo> = {}
-    for (const route of activeLocation.routes) {
+    for (const { route, location } of selectedRouteEntries) {
       const candidates = nearbyRouteCandidates[route.id] ?? []
       const override = manualStopOverrides[route.id]
 
@@ -286,8 +322,8 @@ export function App() {
         map[route.id] = {
           stopId: route.stopId,
           stopName: route.stopName,
-          stopLat: route.stopLat ?? activeLocation.lat ?? null,
-          stopLng: route.stopLng ?? activeLocation.lng ?? null,
+          stopLat: route.stopLat ?? location.lat ?? null,
+          stopLng: route.stopLng ?? location.lng ?? null,
           isAutoNearest: false,
           isManualOverride: false,
           defaultStopName: route.stopName,
@@ -320,8 +356,8 @@ export function App() {
         map[route.id] = {
           stopId: route.stopId,
           stopName: route.stopName,
-          stopLat: route.stopLat ?? activeLocation.lat ?? null,
-          stopLng: route.stopLng ?? activeLocation.lng ?? null,
+          stopLat: route.stopLat ?? location.lat ?? null,
+          stopLng: route.stopLng ?? location.lng ?? null,
           isAutoNearest: false,
           isManualOverride: false,
           defaultStopName: route.stopName,
@@ -330,12 +366,11 @@ export function App() {
       }
     }
     return map
-  }, [activeLocation, manualStopOverrides, nearbyRouteCandidates])
+  }, [selectedRouteEntries, manualStopOverrides, nearbyRouteCandidates])
 
   // Effective BusRouteConfig list with resolved stopId/stopName/coords for ETA fetching
   const effectiveRoutes = useMemo<BusRouteConfig[]>(() => {
-    if (!activeLocation) return []
-    return activeLocation.routes.map((route) => {
+    return selectedRouteEntries.map(({ route }) => {
       const resolved = resolvedStopsByRouteId[route.id]
       if (!resolved || resolved.stopId === route.stopId) return route
       return {
@@ -346,14 +381,14 @@ export function App() {
         stopLng: resolved.stopLng ?? route.stopLng,
       }
     })
-  }, [activeLocation, resolvedStopsByRouteId])
+  }, [selectedRouteEntries, resolvedStopsByRouteId])
 
   const effectiveRoutesSignature = useMemo(
     () =>
-      `${activeLocation?.id ?? ''}|${effectiveRoutes
+      `${activeLocations.map((l) => l.id).join('+')}|${effectiveRoutes
         .map((r) => `${r.id}:${r.stopId}`)
         .join(',')}`,
-    [activeLocation?.id, effectiveRoutes],
+    [activeLocations, effectiveRoutes],
   )
 
   // Dynamic HKO weather station (respects manual station override or auto GPS nearest station)
@@ -416,7 +451,7 @@ export function App() {
         })
 
         const regionUpdates: Partial<Record<TabId, DepartureRegion>> = {}
-        const locationUpdates: Partial<Record<TabId, string>> = {}
+        const locationUpdates: Partial<Record<TabId, string[]>> = {}
 
         for (const tab of config.tabs) {
           const hasRegions = tab.locations.some((loc) => loc.departureRegion !== undefined)
@@ -429,7 +464,7 @@ export function App() {
             if (nearest.departureRegion) {
               regionUpdates[tab.id] = nearest.departureRegion
             }
-            locationUpdates[tab.id] = nearest.id
+            locationUpdates[tab.id] = [nearest.id]
           }
         }
 
@@ -704,14 +739,72 @@ export function App() {
     [refreshInterval],
   )
 
-  const handleSelectLocation = useCallback(
+  const getDefaultLocationForTab = useCallback((): LocationConfig | null => {
+    if (
+      showRegions &&
+      userLocation.status === 'located' &&
+      userLocation.lat !== null &&
+      userLocation.lng !== null
+    ) {
+      const nearest = getNearbySuggestions(
+        activeTab.locations,
+        userLocation.lat,
+        userLocation.lng,
+        1,
+      )[0]?.location
+      if (nearest) return nearest
+    }
+    return activeTab.locations[0] ?? null
+  }, [activeTab.locations, showRegions, userLocation])
+
+  const persistTabLocations = useCallback(
+    (tabId: TabId, nextIds: string[]) => {
+      setSelectedLocations((prev) => {
+        const next = { ...prev, [tabId]: nextIds }
+        try {
+          localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(next))
+        } catch {
+          // ignore
+        }
+        return next
+      })
+    },
+    [],
+  )
+
+  const handleSelectSingleLocation = useCallback(
+    (locationId: string) => {
+      if (showRegions) {
+        manuallyPickedTabsRef.current.add(activeTab.id)
+      }
+      setExpandedRouteId(null)
+      persistTabLocations(activeTab.id, [locationId])
+      setEtaLoading(true)
+      setSecondsLeft(refreshInterval)
+    },
+    [activeTab.id, persistTabLocations, refreshInterval, showRegions],
+  )
+
+  const handleToggleLocation = useCallback(
     (locationId: string) => {
       if (showRegions) {
         manuallyPickedTabsRef.current.add(activeTab.id)
       }
       setExpandedRouteId(null)
       setSelectedLocations((prev) => {
-        const next = { ...prev, [activeTab.id]: locationId }
+        const current = prev[activeTab.id] ?? []
+        const exists = current.includes(locationId)
+        let nextIds: string[]
+        if (exists) {
+          nextIds = current.filter((id) => id !== locationId)
+          if (nextIds.length === 0) {
+            const fallback = getDefaultLocationForTab()
+            nextIds = fallback ? [fallback.id] : []
+          }
+        } else {
+          nextIds = [...current, locationId]
+        }
+        const next = { ...prev, [activeTab.id]: nextIds }
         try {
           localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(next))
         } catch {
@@ -722,8 +815,22 @@ export function App() {
       setEtaLoading(true)
       setSecondsLeft(refreshInterval)
     },
-    [activeTab.id, refreshInterval, showRegions],
+    [activeTab.id, getDefaultLocationForTab, refreshInterval, showRegions],
   )
+
+  const handleResetLocations = useCallback(() => {
+    manuallyPickedTabsRef.current.delete(activeTab.id)
+    const defaultLoc = getDefaultLocationForTab()
+    if (!defaultLoc) return
+    if (defaultLoc.departureRegion) {
+      const region = defaultLoc.departureRegion
+      setActiveRegions((prev) => ({ ...prev, [activeTab.id]: region }))
+    }
+    setExpandedRouteId(null)
+    persistTabLocations(activeTab.id, [defaultLoc.id])
+    setEtaLoading(true)
+    setSecondsLeft(refreshInterval)
+  }, [activeTab.id, getDefaultLocationForTab, persistTabLocations, refreshInterval])
 
   const handleSelectRegion = useCallback(
     (region: DepartureRegion) => {
@@ -755,9 +862,9 @@ export function App() {
         }
       }
 
-      handleSelectLocation(chosen.id)
+      handleSelectSingleLocation(chosen.id)
     },
-    [activeTab.id, activeTab.locations, handleSelectLocation, userLocation],
+    [activeTab.id, activeTab.locations, handleSelectSingleLocation, userLocation],
   )
 
   const handleSelectSuggestion = useCallback(
@@ -767,9 +874,9 @@ export function App() {
         const region = location.departureRegion
         setActiveRegions((prev) => ({ ...prev, [activeTab.id]: region }))
       }
-      handleSelectLocation(location.id)
+      handleSelectSingleLocation(location.id)
     },
-    [activeTab.id, handleSelectLocation],
+    [activeTab.id, handleSelectSingleLocation],
   )
 
   const getRouteDistanceMeters = useCallback(
@@ -782,8 +889,9 @@ export function App() {
         return null
       }
       const resolved = resolvedStopsByRouteId[result.config.id]
-      const stopLat = resolved?.stopLat ?? result.config.stopLat ?? activeLocation?.lat
-      const stopLng = resolved?.stopLng ?? result.config.stopLng ?? activeLocation?.lng
+      const parentLoc = routeLocationById[result.config.id]
+      const stopLat = resolved?.stopLat ?? result.config.stopLat ?? parentLoc?.lat
+      const stopLng = resolved?.stopLng ?? result.config.stopLng ?? parentLoc?.lng
       if (typeof stopLat !== 'number' || typeof stopLng !== 'number') {
         return null
       }
@@ -794,7 +902,7 @@ export function App() {
         stopLng,
       )
     },
-    [activeLocation, resolvedStopsByRouteId, userLocation],
+    [resolvedStopsByRouteId, routeLocationById, userLocation],
   )
 
   const handleSelectStopOverride = useCallback(
@@ -838,19 +946,21 @@ export function App() {
           />
           <LocationSelector
             locations={activeTab.locations}
-            activeLocationId={activeLocation?.id ?? ''}
-            onSelectLocation={handleSelectLocation}
+            selectedLocationIds={activeLocations.map((l) => l.id)}
+            onToggleLocation={handleToggleLocation}
+            onResetLocations={handleResetLocations}
             showRegions={showRegions}
             activeRegion={activeRegion}
             onSelectRegion={handleSelectRegion}
             userLocation={userLocation}
             nearbySuggestions={nearbySuggestions}
             onSelectSuggestion={handleSelectSuggestion}
+            totalRouteCount={effectiveRoutes.length}
           />
         </div>
 
         <RefreshBar
-          routeCount={activeLocation?.routes.length ?? 0}
+          routeCount={effectiveRoutes.length}
           lastUpdated={lastUpdated}
           secondsUntilRefresh={secondsLeft}
           isRefreshing={etaLoading}
@@ -858,33 +968,36 @@ export function App() {
         />
 
         <section
-          aria-label={`${activeTab.label} - ${activeLocation?.name ?? ''} 巴士到站時間`}
+          aria-label={`${activeTab.label} - ${activeLocations.map((l) => l.name).join('、')} 巴士到站時間`}
           className="space-y-3"
         >
-          {sortedResults.map((result, idx) => (
-            <BusRouteCard
-              key={result.config.id}
-              result={result}
-              loading={etaLoading}
-              index={idx}
-              isFastest={result.config.id === fastestRouteId}
-              isExpanded={expandedRouteId === result.config.id}
-              onToggleExpand={() =>
-                setExpandedRouteId((prev) =>
-                  prev === result.config.id ? null : result.config.id,
-                )
-              }
-              distanceMeters={getRouteDistanceMeters(result)}
-              bufferMinutes={settings.bufferMinutes}
-              stopLat={activeLocation?.lat ?? null}
-              stopLng={activeLocation?.lng ?? null}
-              userLocation={userLocation}
-              resolvedStop={resolvedStopsByRouteId[result.config.id] ?? null}
-              onSelectStopOverride={(stop) =>
-                handleSelectStopOverride(result.config.id, stop)
-              }
-            />
-          ))}
+          {sortedResults.map((result, idx) => {
+            const parentLoc = routeLocationById[result.config.id]
+            return (
+              <BusRouteCard
+                key={result.config.id}
+                result={result}
+                loading={etaLoading}
+                index={idx}
+                isFastest={result.config.id === fastestRouteId}
+                isExpanded={expandedRouteId === result.config.id}
+                onToggleExpand={() =>
+                  setExpandedRouteId((prev) =>
+                    prev === result.config.id ? null : result.config.id,
+                  )
+                }
+                distanceMeters={getRouteDistanceMeters(result)}
+                bufferMinutes={settings.bufferMinutes}
+                stopLat={parentLoc?.lat ?? null}
+                stopLng={parentLoc?.lng ?? null}
+                userLocation={userLocation}
+                resolvedStop={resolvedStopsByRouteId[result.config.id] ?? null}
+                onSelectStopOverride={(stop) =>
+                  handleSelectStopOverride(result.config.id, stop)
+                }
+              />
+            )
+          })}
         </section>
       </main>
 

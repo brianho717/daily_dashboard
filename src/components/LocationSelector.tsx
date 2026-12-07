@@ -1,4 +1,5 @@
-import { ChevronDown, LocateFixed, MapPin, Sparkles } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, ChevronDown, LocateFixed, MapPin, RotateCcw, Sparkles } from 'lucide-react'
 import type {
   DepartureRegion,
   LocationConfig,
@@ -9,27 +10,54 @@ import { DEPARTURE_REGIONS, formatDistance, haversineDistanceMeters } from '../u
 
 interface LocationSelectorProps {
   locations: LocationConfig[]
-  activeLocationId: string
-  onSelectLocation: (locationId: string) => void
+  selectedLocationIds: string[]
+  onToggleLocation: (locationId: string) => void
+  onResetLocations: () => void
   showRegions: boolean
   activeRegion: DepartureRegion
   onSelectRegion: (region: DepartureRegion) => void
   userLocation: UserLocationInfo
   nearbySuggestions: NearbySuggestion[]
   onSelectSuggestion: (location: LocationConfig) => void
+  totalRouteCount: number
 }
 
 export function LocationSelector({
   locations,
-  activeLocationId,
-  onSelectLocation,
+  selectedLocationIds,
+  onToggleLocation,
+  onResetLocations,
   showRegions,
   activeRegion,
   onSelectRegion,
   userLocation,
   nearbySuggestions,
   onSelectSuggestion,
+  totalRouteCount,
 }: LocationSelectorProps) {
+  const [dropdownOpen, setDropdownOpen] = useState(false)
+  const dropdownRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!dropdownOpen) return
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false)
+      }
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDropdownOpen(false)
+    }
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('touchstart', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('touchstart', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [dropdownOpen])
+
   // Filter & sort by proximity when region filtering is active
   const visibleLocations = showRegions
     ? locations
@@ -53,7 +81,7 @@ export function LocationSelector({
         })
     : locations
 
-  const getDistanceSuffix = (loc: LocationConfig): string => {
+  const getDistanceText = (loc: LocationConfig): string | null => {
     if (
       userLocation.status !== 'located' ||
       userLocation.lat === null ||
@@ -61,15 +89,20 @@ export function LocationSelector({
       typeof loc.lat !== 'number' ||
       typeof loc.lng !== 'number'
     ) {
-      return ''
+      return null
     }
     const meters = haversineDistanceMeters(userLocation.lat, userLocation.lng, loc.lat, loc.lng)
-    return ` · 約 ${formatDistance(meters)}`
+    return `約 ${formatDistance(meters)}`
   }
+
+  const selectedLocations = locations.filter((loc) => selectedLocationIds.includes(loc.id))
+  const isMultiSelected = selectedLocations.length > 1
+  const singleLocation = selectedLocations[0] ?? visibleLocations[0] ?? null
+  const singleDistanceText = singleLocation ? getDistanceText(singleLocation) : null
 
   return (
     <div className="mt-2.5 space-y-2">
-      {/* Departure Region Filter (only on 常用 tab) */}
+      {/* Departure Region Filter (on 常用 & 收工 tabs) */}
       {showRegions && (
         <div
           role="radiogroup"
@@ -92,7 +125,10 @@ export function LocationSelector({
                 role="radio"
                 aria-checked={isSelected}
                 disabled={count === 0}
-                onClick={() => onSelectRegion(region)}
+                onClick={() => {
+                  setDropdownOpen(false)
+                  onSelectRegion(region)
+                }}
                 className={`relative flex min-h-[36px] items-center justify-center gap-1 rounded-xl px-2 text-xs font-semibold transition-all active:scale-[0.97] disabled:opacity-40 ${
                   isSelected
                     ? 'bg-sky-600 text-white shadow-xs dark:bg-sky-500 dark:text-slate-950'
@@ -116,40 +152,147 @@ export function LocationSelector({
         </div>
       )}
 
-      {/* Location Dropdown */}
-      <div>
-        <label htmlFor="location-dropdown" className="sr-only">
-          選擇路線起點與目的地
-        </label>
-        <div className="surface-card relative flex items-center rounded-2xl transition-colors focus-within:ring-2 focus-within:ring-sky-500/40">
+      {/* Multi-Select Location Dropdown (2-line full display, no text clipping) */}
+      <div ref={dropdownRef} className="relative">
+        <button
+          id="location-dropdown"
+          type="button"
+          aria-haspopup="listbox"
+          aria-expanded={dropdownOpen}
+          aria-label="選擇路線起點與目的地（可多選）"
+          onClick={() => setDropdownOpen((prev) => !prev)}
+          className={`surface-card flex min-h-[52px] w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left transition-colors ${
+            dropdownOpen ? 'ring-2 ring-sky-500/45' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'
+          }`}
+        >
           <MapPin
             aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400"
+            className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400"
           />
-          <select
-            id="location-dropdown"
-            value={activeLocationId}
-            onChange={(e) => onSelectLocation(e.target.value)}
-            className="min-h-[48px] w-full cursor-pointer appearance-none rounded-2xl bg-transparent py-2.5 pr-10 pl-10 text-[15px] font-semibold text-slate-900 outline-none dark:text-slate-100"
-          >
-            {visibleLocations.map((loc) => (
-              <option
-                key={loc.id}
-                value={loc.id}
-                className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
-              >
-                {loc.name}（{loc.routes.length} 條路線{getDistanceSuffix(loc)}）
-              </option>
-            ))}
-          </select>
+          <div className="min-w-0 flex-1">
+            {isMultiSelected ? (
+              <>
+                <div className="text-[15px] leading-snug font-semibold text-slate-900 dark:text-slate-100">
+                  已選 {selectedLocations.length} 個地點（共 {totalRouteCount} 條路線）
+                </div>
+                <div className="mt-0.5 text-xs leading-snug font-medium break-words text-slate-500 dark:text-slate-400">
+                  {selectedLocations.map((loc) => loc.name).join('、')}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-[15px] leading-snug font-semibold break-words text-slate-900 dark:text-slate-100">
+                  {singleLocation?.name ?? '選擇路線'}
+                </div>
+                {singleLocation && (
+                  <div className="font-tabular mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <span>{singleLocation.routes.length} 條路線</span>
+                    {singleDistanceText && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{singleDistanceText}</span>
+                      </>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
           <ChevronDown
             aria-hidden="true"
-            className="pointer-events-none absolute right-3.5 h-4.5 w-4.5 shrink-0 text-slate-400 dark:text-slate-500"
+            className={`h-4.5 w-4.5 shrink-0 text-slate-400 transition-transform dark:text-slate-500 ${
+              dropdownOpen ? 'rotate-180' : ''
+            }`}
           />
-        </div>
+        </button>
+
+        {dropdownOpen && (
+          <div
+            role="listbox"
+            aria-multiselectable="true"
+            aria-label="路線起點與目的地清單（可多選）"
+            className="surface-card absolute inset-x-0 top-full z-30 mt-1.5 flex max-h-[58dvh] flex-col overflow-hidden rounded-2xl shadow-xl ring-1 ring-slate-200/80 dark:ring-slate-700/80"
+          >
+            {/* Dropdown Sticky Action Bar */}
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/90 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/90">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                可多選（已選 {selectedLocations.length} 項）
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  id="location-reset-all-btn"
+                  type="button"
+                  onClick={() => {
+                    onResetLocations()
+                    setDropdownOpen(false)
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg bg-slate-200/80 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-300/80 active:scale-95 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  取消所有路線
+                </button>
+                <button
+                  id="location-done-btn"
+                  type="button"
+                  onClick={() => setDropdownOpen(false)}
+                  className="rounded-lg bg-sky-600 px-2.5 py-1 text-xs font-bold text-white transition hover:bg-sky-700 active:scale-95 dark:bg-sky-500 dark:text-slate-950"
+                >
+                  完成
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Options */}
+            <div className="flex-1 overflow-y-auto p-1.5">
+              {visibleLocations.map((loc) => {
+                const isSelected = selectedLocationIds.includes(loc.id)
+                const distText = getDistanceText(loc)
+                return (
+                  <button
+                    key={loc.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => onToggleLocation(loc.id)}
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition ${
+                      isSelected
+                        ? 'bg-sky-50 text-sky-900 dark:bg-sky-500/15 dark:text-sky-100'
+                        : 'text-slate-800 hover:bg-slate-100/80 dark:text-slate-200 dark:hover:bg-slate-800/70'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-md border transition ${
+                        isSelected
+                          ? 'border-sky-600 bg-sky-600 text-white dark:border-sky-400 dark:bg-sky-400 dark:text-slate-950'
+                          : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900'
+                      }`}
+                    >
+                      {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm leading-snug font-semibold break-words">
+                        {loc.name}
+                      </div>
+                      <div className="font-tabular mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500 dark:text-slate-400">
+                        <span>{loc.routes.length} 條路線</span>
+                        {distText && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{distText}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Nearby Route Suggestions Banner (when GPS located on 常用 tab) */}
+      {/* Nearby Route Suggestions Banner (when GPS located on 常用 / 收工 tabs) */}
       {showRegions &&
         userLocation.status === 'located' &&
         nearbySuggestions.length > 0 && (
@@ -167,7 +310,7 @@ export function LocationSelector({
             </div>
             <div className="scrollbar-none flex gap-1.5 overflow-x-auto pb-0.5">
               {nearbySuggestions.map(({ location, distanceText }) => {
-                const isCurrent = location.id === activeLocationId
+                const isCurrent = selectedLocationIds.includes(location.id)
                 return (
                   <button
                     key={location.id}
